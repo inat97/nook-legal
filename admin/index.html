@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Nook Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+  /* Nook's own colours (the legal site's), a page of numbers on cards. */
+  :root {
+    --bg: #F5F7FA; --card: #fff; --text: #152238; --muted: #5B6B82; --line: #E2E7EE;
+    --accent: #0F6FC5; --accent2: #7FB6E8; --ok: #1E8A4C; --warn: #B26A00; --bad: #C8362F;
+    --font: "Be Vietnam Pro", -apple-system, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #070A0F; --card: #0F141B; --text: #fff; --muted: #B4BCC8; --line: #222B36;
+      --accent: #4BA6F2; --accent2: #1F5E96; --ok: #4CC47F; --warn: #F0A847; --bad: #F06A62; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 28px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  button, .btn { font: 500 14px var(--font); border-radius: 10px; padding: 8px 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .6; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .lede { margin: 6px 0 0; font-size: 16px; max-width: 64ch; }
+  .lede b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tile { padding: 16px; display: grid; gap: 4px; align-content: start; }
+  .tile .label { font-size: 13px; color: var(--muted); }
+  .tile .big { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tile .sub { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tile .sub b { color: var(--text); font-weight: 600; }
+  section { display: grid; gap: 12px; min-width: 0; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .chart { padding: 16px; display: grid; gap: 8px; min-width: 0; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .plot { position: relative; height: 170px; }
+  .plot svg { display: block; width: 100%; height: 170px; overflow: visible; }
+  .plot text { fill: var(--muted); font: 11px var(--font); }
+  .tip { position: absolute; top: 0; pointer-events: none; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 9px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tip strong { display: block; font-weight: 600; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  select, input { font: 14px var(--font); color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .scroll { overflow-x: auto; }
+  .scroll.tall { max-height: 440px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .num { text-align: right; }
+  .msg { min-width: 260px; max-width: 560px; word-break: break-word; }
+  .user small { display: block; color: var(--muted); }
+  .chip { display: inline-block; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; font-size: 12px; }
+  .chip.real { color: var(--text); border-color: var(--muted); }
+  .chip.paid { color: var(--ok); border-color: var(--ok); }
+  .chip.gift { color: var(--warn); border-color: var(--warn); }
+  .chip.new { color: var(--bad); border-color: var(--bad); }
+  .fresh { color: var(--ok); }
+  .away { color: var(--muted); }
+  details { font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--text); }
+  details ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; max-width: 76ch; }
+  .login { max-width: 360px; margin: 12vh auto 0; padding: 24px; display: grid; gap: 14px; }
+  .login label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .login input { width: 100%; }
+  .error { color: var(--bad); font-size: 13px; margin: 0; }
+  .loading { padding: 40px 0; text-align: center; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form class="card login" id="login" hidden>
+    <div>
+      <h1>Nook Admin</h1>
+      <p class="muted small" style="margin:4px 0 0">Đăng nhập bằng tài khoản Nook có quyền quản lý.</p>
+    </div>
+    <label>Tên đăng nhập <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Mật khẩu <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" id="login-error" role="alert" hidden></p>
+    <button class="primary" id="login-button" type="submit">Đăng nhập</button>
+  </form>
+
+  <p class="loading" id="loading" hidden>Đang tải số liệu…</p>
+
+  <main id="main" hidden style="display:grid; gap:28px">
+    <header>
+      <div class="top">
+        <h1>Nook</h1>
+        <div class="top-actions">
+          <span class="muted small" id="as-of"></span>
+          <button type="button" id="reload">Tải lại</button>
+          <button type="button" id="logout">Đăng xuất</button>
+        </div>
+      </div>
+      <p class="lede"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
+      <p class="error" id="main-error" role="alert" hidden></p>
+    </header>
+
+    <div class="tiles">
+      <div class="card tile"><span class="label">Người dùng thật</span><span class="big" id="t-real">—</span><span class="sub">gồm <b id="t-own">—</b> tài khoản của bạn</span></div>
+      <div class="card tile"><span class="label">Hoạt động 7 ngày</span><span class="big" id="t-active7">—</span><span class="sub"><b id="t-active24">—</b> trong 24 giờ qua</span></div>
+      <div class="card tile"><span class="label">Người mới 7 ngày</span><span class="big" id="t-new7">—</span><span class="sub"><b id="t-newprev">—</b> ở 7 ngày trước đó</span></div>
+      <div class="card tile"><span class="label">Ảnh và video đã đăng</span><span class="big" id="t-posts">—</span><span class="sub"><b id="t-messages">—</b> tin nhắn đã gửi</span></div>
+      <div class="card tile"><span class="label">Plus trả tiền</span><span class="big" id="t-paid">—</span><span class="sub"><b id="t-gifted">—</b> người được tặng Plus</span></div>
+    </div>
+
+    <section>
+      <h2>30 ngày qua</h2>
+      <div class="charts">
+        <div class="card chart"><h3>Người hoạt động mỗi ngày</h3><div class="plot" id="c-active"></div></div>
+        <div class="card chart"><h3>Ảnh, video và tin nhắn mỗi ngày</h3>
+          <div class="legend"><span><i style="background:var(--accent)"></i>Ảnh và video</span><span><i style="background:var(--accent2)"></i>Tin nhắn</span></div>
+          <div class="plot" id="c-content"></div></div>
+        <div class="card chart"><h3>Tài khoản mới mỗi ngày</h3><div class="plot" id="c-signups"></div></div>
+      </div>
+      <p class="muted small" style="margin:0">Một người được tính là hoạt động trong ngày khi họ đăng ảnh, nhắn tin hoặc xem ảnh của bạn bè. Tài khoản mới gồm cả tài khoản thử.</p>
+    </section>
+
+    <section>
+      <div class="tools">
+        <h2>Tài khoản</h2>
+        <select id="group" aria-label="Lọc theo nhóm">
+          <option value="">Tất cả nhóm</option>
+          <option>Người dùng</option>
+          <option>Của bạn</option>
+          <option>Thử nghiệm</option>
+          <option>Có thể là thử</option>
+        </select>
+      </div>
+      <div class="card scroll">
+        <table>
+          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Plus</th></tr></thead>
+          <tbody id="accounts"></tbody>
+        </table>
+      </div>
+      <p class="muted small" id="accounts-count" style="margin:0"></p>
+    </section>
+
+    <section>
+      <h2>Lỗi app gửi về</h2>
+      <p class="muted small" style="margin:0">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. Lỗi của bản mới nhất có viền đỏ.</p>
+      <div class="card scroll tall">
+        <table>
+          <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead>
+          <tbody id="crashes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details>
+      <summary>Cách tính các con số</summary>
+      <ul>
+        <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
+        <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
+        <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
+        <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
+      </ul>
+    </details>
+  </main>
+</div>
+
+<script>
+(() => {
+  const API = 'https://fldvxoqegvqhuvxjetzw.supabase.co/functions/v1/admin';
+  const HEADERS = { 'content-type': 'application/json', 'x-region': 'ap-northeast-1' };
+  const REAL = ['Người dùng', 'Của bạn'];
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch {} },
+    clear() { try { sessionStorage.removeItem('nk.access'); sessionStorage.removeItem('nk.refresh'); } catch {} },
+  };
+  let data = null;
+
+  const show = (view) => {
+    $('login').hidden = view !== 'login';
+    $('loading').hidden = view !== 'loading';
+    $('main').hidden = view !== 'main';
+  };
+  const message = (body) => (body && body.error && body.error.message) || 'Máy chủ không trả lời. Thử lại sau ít phút.';
+
+  async function call(path, options = {}) {
+    const res = await fetch(API + path, { ...options, headers: { ...HEADERS, ...(options.headers || {}) } });
+    let body = null;
+    try { body = await res.json(); } catch {}
+    return { ok: res.ok, status: res.status, body };
+  }
+
+  function keep(tokens) {
+    store.set('nk.access', tokens.accessToken);
+    store.set('nk.refresh', tokens.refreshToken);
+  }
+
+  async function load() {
+    const access = store.get('nk.access');
+    if (!access) { show('login'); return; }
+    if (!data) show('loading');
+    $('reload').disabled = true;
+    try {
+      let r = await call('/overview', { headers: { authorization: 'Bearer ' + access } });
+      if (r.status === 401 && store.get('nk.refresh')) {
+        const fresh = await call('/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: store.get('nk.refresh') }) });
+        if (fresh.ok) {
+          keep(fresh.body);
+          r = await call('/overview', { headers: { authorization: 'Bearer ' + fresh.body.accessToken } });
+        }
+      }
+      if (r.status === 401 || r.status === 403) {
+        store.clear();
+        data = null;
+        loginError(message(r.body));
+        show('login');
+        return;
+      }
+      if (!r.ok) throw new Error(message(r.body));
+      data = r.body;
+      $('main-error').hidden = true;
+      render();
+      show('main');
+    } catch (error) {
+      if (data) {
+        $('main-error').textContent = 'Chưa tải lại được: ' + (error.message || error) + ' Số đang hiện là của lần trước.';
+        $('main-error').hidden = false;
+        show('main');
+      } else {
+        loginError(error.message || 'Không kết nối được máy chủ.');
+        show('login');
+      }
+    } finally {
+      $('reload').disabled = false;
+    }
+  }
+
+  function loginError(text) {
+    $('login-error').textContent = text;
+    $('login-error').hidden = !text;
+  }
+
+  $('login').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    loginError('');
+    $('login-button').disabled = true;
+    try {
+      const r = await call('/login', { method: 'POST', body: JSON.stringify({ username: $('username').value, password: $('password').value }) });
+      if (!r.ok) { loginError(message(r.body)); return; }
+      keep(r.body);
+      $('password').value = '';
+      await load();
+    } catch {
+      loginError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      $('login-button').disabled = false;
+    }
+  });
+  $('reload').addEventListener('click', load);
+  $('logout').addEventListener('click', () => { store.clear(); data = null; loginError(''); show('login'); });
+  $('group').addEventListener('change', () => data && renderAccounts());
+  window.addEventListener('resize', () => { if (data) renderCharts(); });
+
+  // ---- drawing --------------------------------------------------------
+  const vnDay = (iso) => {
+    if (!iso) return null;
+    const t = new Date(iso);
+    return new Date(t.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+  };
+  const dayLabel = (day) => (day ? day.slice(8, 10) + '/' + day.slice(5, 7) + '/' + day.slice(0, 4) : '—');
+  const fmt = (n) => Number(n || 0).toLocaleString('vi-VN');
+  const shift = (day, n) => { const t = new Date(day + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+
+  function render() {
+    const now = new Date(data.generatedAt || Date.now());
+    const today = vnDay(now.toISOString());
+    const accounts = data.accounts.map((a) => {
+      const last = a.last_active_at ? new Date(a.last_active_at) : null;
+      const lastDay = vnDay(a.last_active_at);
+      return {
+        ...a,
+        joined: vnDay(a.joined_at),
+        last_day: lastDay,
+        days_away: lastDay ? Math.round((new Date(today) - new Date(lastDay)) / 864e5) : null,
+        active24: !!last && now - last <= 24 * 3600e3,
+        active7: !!last && now - last <= 7 * 24 * 3600e3,
+      };
+    });
+    data.view = accounts;
+    const real = accounts.filter((a) => REAL.includes(a.group));
+    const week = shift(today, -6), prevWeek = shift(today, -13);
+    const s = {
+      real: real.length,
+      own: real.filter((a) => a.group === 'Của bạn').length,
+      active7: real.filter((a) => a.active7).length,
+      active24: real.filter((a) => a.active24).length,
+      new7: real.filter((a) => a.joined >= week && a.joined <= today).length,
+      newprev: real.filter((a) => a.joined >= prevWeek && a.joined < week).length,
+      posts: real.reduce((n, a) => n + Number(a.posts), 0),
+      messages: real.reduce((n, a) => n + Number(a.messages), 0),
+      paid: accounts.filter((a) => a.plus === 'Trả tiền').length,
+      gifted: accounts.filter((a) => a.plus === 'Tặng').length,
+    };
+    ['real', 'active7', 'paid'].forEach((k) => { $('s-' + k).textContent = fmt(s[k]); });
+    Object.keys(s).forEach((k) => { const el = $('t-' + k); if (el) el.textContent = fmt(s[k]); });
+    $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
+    renderCharts();
+    renderAccounts();
+    renderCrashes();
+  }
+
+  function renderCharts() {
+    columns($('c-active'), [{ key: 'active_people', label: 'Người hoạt động', color: 'var(--accent)' }]);
+    columns($('c-content'), [
+      { key: 'posts', label: 'Ảnh và video', color: 'var(--accent)' },
+      { key: 'messages', label: 'Tin nhắn', color: 'var(--accent2)' },
+    ]);
+    columns($('c-signups'), [{ key: 'signups', label: 'Tài khoản mới', color: 'var(--accent)' }]);
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (name, attrs, parent) => {
+    const el = document.createElementNS(NS, name);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    if (parent) parent.append(el);
+    return el;
+  };
+
+  function columns(box, series) {
+    box.replaceChildren();
+    const rows = data.daily;
+    const width = Math.max(220, box.clientWidth), height = 170;
+    const m = { top: 8, right: 4, bottom: 22, left: 26 };
+    const totals = rows.map((r) => series.reduce((n, s) => n + Number(r[s.key] || 0), 0));
+    const rawMax = Math.max(1, ...totals);
+    const step = rawMax <= 5 ? 1 : rawMax <= 10 ? 2 : rawMax <= 25 ? 5 : 10;
+    const max = Math.ceil(rawMax / step) * step;
+    const y = (v) => m.top + (height - m.top - m.bottom) * (1 - v / max);
+    const band = (width - m.left - m.right) / rows.length;
+    const barW = Math.max(2, band * 0.74);
+    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': series.map((s) => s.label).join(' và ') + ' mỗi ngày trong 30 ngày qua' }, box);
+    for (let t = 0; t <= max; t += step) {
+      svgEl('line', { x1: m.left, x2: width - m.right, y1: y(t), y2: y(t), stroke: 'var(--line)' }, svg);
+      const label = svgEl('text', { x: m.left - 6, y: y(t), dy: '0.32em', 'text-anchor': 'end' }, svg);
+      label.textContent = t;
+    }
+    const every = width < 360 ? 10 : 7;
+    rows.forEach((r, i) => {
+      const x = m.left + i * band + (band - barW) / 2;
+      let base = 0;
+      series.forEach((s) => {
+        const v = Number(r[s.key] || 0);
+        if (v > 0) svgEl('rect', { x, width: barW, y: y(base + v), height: y(base) - y(base + v), rx: 1.5, fill: s.color }, svg);
+        base += v;
+      });
+      if ((rows.length - 1 - i) % every === 0) {
+        const t = svgEl('text', { x: x + barW / 2, y: height - 6, 'text-anchor': 'middle' }, svg);
+        t.textContent = r.day.slice(8, 10) + '/' + r.day.slice(5, 7);
+      }
+    });
+    const tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.hidden = true;
+    box.append(tip);
+    rows.forEach((r, i) => {
+      const hit = svgEl('rect', { x: m.left + i * band, width: band, y: m.top, height: height - m.top - m.bottom, fill: 'transparent' }, svg);
+      hit.addEventListener('pointerenter', () => {
+        const head = document.createElement('strong');
+        head.textContent = dayLabel(r.day);
+        tip.replaceChildren(head, ...series.map((s) => { const d = document.createElement('div'); d.textContent = s.label + ': ' + fmt(r[s.key]); return d; }));
+        tip.hidden = false;
+        const cx = m.left + i * band + band / 2;
+        tip.style.left = Math.min(Math.max(0, cx - tip.offsetWidth / 2), box.clientWidth - tip.offsetWidth) + 'px';
+      });
+      hit.addEventListener('pointerleave', () => { tip.hidden = true; });
+    });
+  }
+
+  const cell = (tr, content, cls) => {
+    const td = document.createElement('td');
+    if (cls) td.className = cls;
+    if (content instanceof Node) td.append(content); else td.textContent = content;
+    tr.append(td);
+    return td;
+  };
+  const chip = (text, cls) => { const s = document.createElement('span'); s.className = 'chip' + (cls ? ' ' + cls : ''); s.textContent = text; return s; };
+  const away = (n) => (n === null ? 'Chưa' : n <= 0 ? 'Hôm nay' : n === 1 ? 'Hôm qua' : n + ' ngày trước');
+
+  function renderAccounts() {
+    const g = $('group').value;
+    const rows = data.view.filter((a) => !g || a.group === g)
+      .sort((a, b) => (b.last_active_at || '').localeCompare(a.last_active_at || '') || b.posts - a.posts);
+    const body = $('accounts');
+    body.replaceChildren();
+    rows.forEach((a) => {
+      const tr = document.createElement('tr');
+      const who = document.createElement('div');
+      who.className = 'user';
+      who.append(a.username);
+      if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; who.append(n); }
+      cell(tr, who);
+      cell(tr, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
+      cell(tr, away(a.days_away), a.active24 ? 'fresh' : a.active7 ? '' : 'away');
+      cell(tr, dayLabel(a.joined));
+      cell(tr, fmt(a.posts), 'num');
+      cell(tr, fmt(a.messages), 'num');
+      cell(tr, fmt(a.friends), 'num');
+      cell(tr, (a.platform || '').split(', ').map((p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : p)).join(', ') || '—');
+      cell(tr, a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
+        : a.plus === 'Tặng' ? chip(a.plus_until ? 'Tặng, đến ' + dayLabel(vnDay(a.plus_until)) : 'Tặng, không hạn', 'gift')
+        : '—');
+      body.append(tr);
+    });
+    if (!rows.length) {
+      const tr = document.createElement('tr');
+      cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 9;
+      body.append(tr);
+    }
+    $('accounts-count').textContent = rows.length + ' tài khoản' + (g ? ' trong nhóm ' + g : '') + ', mới hoạt động nhất ở trên.';
+  }
+
+  function renderCrashes() {
+    const body = $('crashes');
+    body.replaceChildren();
+    const rank = (v) => v.split(/[.+]/).map(Number).reduce((s, n) => s * 1000 + (n || 0), 0);
+    const versions = [...new Set(data.crashes.map((c) => c.app_version).filter((v) => v !== 'unknown'))].sort((a, b) => rank(b) - rank(a));
+    if (!data.crashes.length) {
+      const tr = document.createElement('tr');
+      cell(tr, 'Không có lỗi nào trong 30 ngày qua.', 'muted').colSpan = 4;
+      body.append(tr);
+      return;
+    }
+    data.crashes.forEach((c) => {
+      const tr = document.createElement('tr');
+      cell(tr, c.app_version === versions[0] ? chip(c.app_version, 'new') : (c.app_version === 'unknown' ? 'Không rõ' : c.app_version));
+      cell(tr, c.kind, 'msg');
+      cell(tr, fmt(c.count), 'num');
+      cell(tr, dayLabel(vnDay(c.last_at)));
+      body.append(tr);
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
