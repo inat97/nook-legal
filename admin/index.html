@@ -80,6 +80,42 @@
   .login input { width: 100%; }
   .error { color: var(--bad); font-size: 13px; margin: 0; }
   .loading { padding: 40px 0; text-align: center; color: var(--muted); }
+
+  /* On a phone the two tables are lists of cards, one per row. */
+  .mlist { display: none; }
+  .mcard { padding: 12px 14px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .mcard:last-child { border-bottom: 0; }
+  .mrow { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; min-width: 0; }
+  .mrow > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  .mname { font-weight: 600; }
+  .mmeta { font-size: 13px; color: var(--muted); }
+  .mmeta .fresh { color: var(--ok); }
+  .mkind { font-size: 13px; overflow-wrap: anywhere; }
+
+  @media (max-width: 640px) {
+    body { font-size: 14px; }
+    .wrap { padding-top: max(16px, env(safe-area-inset-top)); gap: 22px; }
+    main#main { gap: 22px !important; }
+    h1 { font-size: 24px; }
+    .top { flex-wrap: nowrap; align-items: center; }
+    .top-actions { gap: 6px; }
+    .top-actions button { padding: 6px 10px; font-size: 13px; }
+    #as-of { display: none; }
+    .as-of-m { display: block !important; margin: 2px 0 0; }
+    .lede { font-size: 15px; }
+    .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile { padding: 12px; gap: 2px; }
+    .tile .big { font-size: 26px; }
+    .tile .label, .tile .sub { font-size: 12px; }
+    .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .charts { gap: 10px; }
+    .chart { padding: 12px; }
+    .plot, .plot svg { height: 140px; }
+    .tools select { padding: 6px 8px; font-size: 13px; }
+    .tablewrap { display: none; }
+    .mlist { display: block; }
+    .scroll.tall { max-height: none; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -108,6 +144,7 @@
           <button type="button" id="logout">Đăng xuất</button>
         </div>
       </div>
+      <p class="muted small as-of-m" id="as-of-m" style="display:none"></p>
       <p class="lede"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
       <p class="error" id="main-error" role="alert" hidden></p>
     </header>
@@ -143,7 +180,8 @@
           <option>Có thể là thử</option>
         </select>
       </div>
-      <div class="card scroll">
+      <div class="card mlist" id="accounts-m"></div>
+      <div class="card scroll tablewrap">
         <table>
           <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Plus</th></tr></thead>
           <tbody id="accounts"></tbody>
@@ -155,7 +193,8 @@
     <section>
       <h2>Lỗi app gửi về</h2>
       <p class="muted small" style="margin:0">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. Lỗi của bản mới nhất có viền đỏ.</p>
-      <div class="card scroll tall">
+      <div class="card mlist" id="crashes-m"></div>
+      <div class="card scroll tall tablewrap">
         <table>
           <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead>
           <tbody id="crashes"></tbody>
@@ -231,8 +270,10 @@
       if (!r.ok) throw new Error(message(r.body));
       data = r.body;
       $('main-error').hidden = true;
-      render();
+      // Shown first: the charts are drawn at their box's size, which a
+      // hidden page does not have.
       show('main');
+      render();
     } catch (error) {
       if (data) {
         $('main-error').textContent = 'Chưa tải lại được: ' + (error.message || error) + ' Số đang hiện là của lần trước.';
@@ -316,6 +357,7 @@
     ['real', 'active7', 'paid'].forEach((k) => { $('s-' + k).textContent = fmt(s[k]); });
     Object.keys(s).forEach((k) => { const el = $('t-' + k); if (el) el.textContent = fmt(s[k]); });
     $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
+    $('as-of-m').textContent = 'Số liệu ' + $('as-of').textContent.toLowerCase();
     renderCharts();
     renderAccounts();
     renderCrashes();
@@ -341,7 +383,8 @@
   function columns(box, series) {
     box.replaceChildren();
     const rows = data.daily;
-    const width = Math.max(220, box.clientWidth), height = 170;
+    // Drawn at the box's own size, which the stylesheet makes shorter on a phone.
+    const width = Math.max(220, box.clientWidth), height = box.clientHeight || 170;
     const m = { top: 8, right: 4, bottom: 22, left: 26 };
     const totals = rows.map((r) => series.reduce((n, s) => n + Number(r[s.key] || 0), 0));
     const rawMax = Math.max(1, ...totals);
@@ -396,6 +439,8 @@
     return td;
   };
   const chip = (text, cls) => { const s = document.createElement('span'); s.className = 'chip' + (cls ? ' ' + cls : ''); s.textContent = text; return s; };
+  const div = (cls) => { const d = document.createElement('div'); if (cls) d.className = cls; return d; };
+  const span = (text, cls) => { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; return s; };
   const away = (n) => (n === null ? 'Chưa' : n <= 0 ? 'Hôm nay' : n === 1 ? 'Hôm qua' : n + ' ngày trước');
 
   function renderAccounts() {
@@ -428,6 +473,30 @@
       cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 9;
       body.append(tr);
     }
+
+    // The same rows as cards, for a phone.
+    const list = $('accounts-m');
+    list.replaceChildren(...rows.map((a) => {
+      const card = div('mcard');
+      const head = div('mrow');
+      const who = div('');
+      who.append(span(a.username, 'mname'));
+      if (a.display_name && a.display_name !== a.username) who.append(span(' · ' + a.display_name, 'mmeta'));
+      head.append(who, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
+      const when = div('mmeta');
+      when.append(span(away(a.days_away), a.active24 ? 'fresh' : ''), ' · tham gia ' + dayLabel(a.joined));
+      const stats = div('mrow');
+      const device = (a.platform || '').split(', ').map((p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : p)).filter(Boolean).join(', ');
+      stats.append(
+        span([fmt(a.posts) + ' bài', fmt(a.messages) + ' tin nhắn', fmt(a.friends) + ' bạn', device].filter(Boolean).join(' · '), 'mmeta'),
+        a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
+          : a.plus === 'Tặng' ? chip(a.plus_until ? 'Plus đến ' + dayLabel(vnDay(a.plus_until)) : 'Plus tặng', 'gift')
+          : span('', ''),
+      );
+      card.append(head, when, stats);
+      return card;
+    }));
+    if (!rows.length) list.append(Object.assign(div('mcard mmeta'), { textContent: 'Không có tài khoản nào trong nhóm này.' }));
     $('accounts-count').textContent = rows.length + ' tài khoản' + (g ? ' trong nhóm ' + g : '') + ', mới hoạt động nhất ở trên.';
   }
 
@@ -436,12 +505,25 @@
     body.replaceChildren();
     const rank = (v) => v.split(/[.+]/).map(Number).reduce((s, n) => s * 1000 + (n || 0), 0);
     const versions = [...new Set(data.crashes.map((c) => c.app_version).filter((v) => v !== 'unknown'))].sort((a, b) => rank(b) - rank(a));
+    const list = $('crashes-m');
+    list.replaceChildren();
     if (!data.crashes.length) {
       const tr = document.createElement('tr');
       cell(tr, 'Không có lỗi nào trong 30 ngày qua.', 'muted').colSpan = 4;
       body.append(tr);
+      list.append(Object.assign(div('mcard mmeta'), { textContent: 'Không có lỗi nào trong 30 ngày qua.' }));
       return;
     }
+    data.crashes.forEach((c) => {
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(
+        c.app_version === versions[0] ? chip(c.app_version, 'new') : chip(c.app_version === 'unknown' ? 'Không rõ bản' : c.app_version, ''),
+        span(fmt(c.count) + ' lần · ' + dayLabel(vnDay(c.last_at)), 'mmeta'),
+      );
+      card.append(head, Object.assign(div('mkind'), { textContent: c.kind }));
+      list.append(card);
+    });
     data.crashes.forEach((c) => {
       const tr = document.createElement('tr');
       cell(tr, c.app_version === versions[0] ? chip(c.app_version, 'new') : (c.app_version === 'unknown' ? 'Không rõ' : c.app_version));
