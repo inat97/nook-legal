@@ -64,7 +64,14 @@
   tr:last-child td { border-bottom: 0; }
   .num { text-align: right; }
   .msg { min-width: 260px; max-width: 560px; word-break: break-word; }
+  .user { display: flex; gap: 10px; align-items: center; }
   .user small { display: block; color: var(--muted); }
+  .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--line); color: var(--muted); font-size: 14px; font-weight: 600; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #accounts td { vertical-align: middle; }
+  .mcard.mperson { display: flex; gap: 12px; align-items: flex-start; }
+  .mperson > .avatar { width: 40px; height: 40px; }
+  .mbody { flex: 1; min-width: 0; display: grid; gap: 4px; }
   .chip { display: inline-block; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; font-size: 12px; }
   .chip.real { color: var(--text); border-color: var(--muted); }
   .chip.paid { color: var(--ok); border-color: var(--ok); }
@@ -94,6 +101,7 @@
   .mmeta { font-size: 13px; color: var(--muted); }
   .mmeta .fresh { color: var(--ok); }
   .mmeta .warn { color: var(--warn); }
+  .mmeta > span { white-space: nowrap; }
   .mkind { font-size: 13px; overflow-wrap: anywhere; }
 
   @media (max-width: 640px) {
@@ -557,6 +565,23 @@
     });
   }
 
+  // The account's picture, or its initial: none set, or one that did not load
+  // (a link lives two hours, so a page left open outlives it).
+  function avatar(a) {
+    const box = div('avatar');
+    box.setAttribute('aria-hidden', 'true');
+    const initial = [...(a.display_name || a.username).trim()][0] || '?';
+    if (!a.avatar) { box.textContent = initial.toUpperCase(); return box; }
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', () => { box.textContent = initial.toUpperCase(); });
+    img.src = a.avatar;
+    box.append(img);
+    return box;
+  }
+
   // Green on 1.1 or newer; nothing known reads as a dash.
   const versionClass = (v) => (v === '1.1+' ? 'fresh' : v ? '' : 'muted');
 
@@ -568,10 +593,11 @@
     body.replaceChildren();
     rows.forEach((a) => {
       const tr = document.createElement('tr');
-      const who = document.createElement('div');
-      who.className = 'user';
-      who.append(a.username);
-      if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; who.append(n); }
+      const who = div('user');
+      const names = div('');
+      names.append(a.username);
+      if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; names.append(n); }
+      who.append(avatar(a), names);
       cell(tr, who);
       cell(tr, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
       cell(tr, a.version || '—', versionClass(a.version));
@@ -595,7 +621,9 @@
     // The same rows as cards, for a phone.
     const list = $('accounts-m');
     list.replaceChildren(...rows.map((a) => {
-      const card = div('mcard');
+      const person = div('mcard mperson');
+      const card = div('mbody');
+      person.append(avatar(a), card);
       const head = div('mrow');
       const who = div('');
       who.append(span(a.username, 'mname'));
@@ -618,7 +646,7 @@
         noPush.append(span('Không nhận thông báo', 'warn'));
         card.append(noPush);
       }
-      return card;
+      return person;
     }));
     if (!rows.length) list.append(Object.assign(div('mcard mmeta'), { textContent: 'Không có tài khoản nào trong nhóm này.' }));
     $('accounts-count').textContent = rows.length + ' tài khoản' + (g ? ' trong nhóm ' + g : '') + ', mới hoạt động nhất ở trên.';
