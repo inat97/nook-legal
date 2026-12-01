@@ -38,7 +38,7 @@
   .lede { margin: 6px 0 0; font-size: 16px; max-width: 64ch; }
   .lede b { font-weight: 600; font-variant-numeric: tabular-nums; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .tile { padding: 16px; display: grid; gap: 4px; align-content: start; }
   .tile .label { font-size: 13px; color: var(--muted); }
   .tile .big { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -70,7 +70,10 @@
   .chip.paid { color: var(--ok); border-color: var(--ok); }
   .chip.gift { color: var(--warn); border-color: var(--warn); }
   .chip.new { color: var(--bad); border-color: var(--bad); }
+  .tile .of { color: var(--muted); font-size: .6em; font-weight: 500; }
   .fresh { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
   .away { color: var(--muted); }
   details { font-size: 13px; color: var(--muted); }
   details summary { cursor: pointer; color: var(--text); }
@@ -90,6 +93,7 @@
   .mname { font-weight: 600; }
   .mmeta { font-size: 13px; color: var(--muted); }
   .mmeta .fresh { color: var(--ok); }
+  .mmeta .warn { color: var(--warn); }
   .mkind { font-size: 13px; overflow-wrap: anywhere; }
 
   @media (max-width: 640px) {
@@ -155,7 +159,21 @@
       <div class="card tile"><span class="label">Người mới 7 ngày</span><span class="big" id="t-new7">—</span><span class="sub"><b id="t-newprev">—</b> ở 7 ngày trước đó</span></div>
       <div class="card tile"><span class="label">Ảnh và video đã đăng</span><span class="big" id="t-posts">—</span><span class="sub"><b id="t-messages">—</b> tin nhắn đã gửi</span></div>
       <div class="card tile"><span class="label">Plus trả tiền</span><span class="big" id="t-paid">—</span><span class="sub"><b id="t-gifted">—</b> người được tặng Plus</span></div>
+      <div class="card tile"><span class="label">Đã lên bản 1.1</span><span class="big"><span id="t-on11">—</span><span class="of">/<span id="t-onreal">—</span></span></span><span class="sub">người dùng thật</span></div>
+      <div class="card tile"><span class="label">Nhận được thông báo</span><span class="big"><span id="t-push">—</span><span class="of">/<span id="t-pushreal">—</span></span></span><span class="sub"><b id="t-missed">—</b> thông báo không tới trong 7 ngày</span></div>
+      <div class="card tile"><span class="label">Báo cáo chờ xem</span><span class="big" id="t-reports">—</span><span class="sub">từ người dùng</span></div>
     </div>
+
+    <section>
+      <h2>Báo cáo vi phạm</h2>
+      <div class="card mlist" id="reports-m"></div>
+      <div class="card scroll tall tablewrap">
+        <table>
+          <thead><tr><th>Trạng thái</th><th>Lý do</th><th>Bị báo cáo</th><th>Người báo cáo</th><th>Ngày</th><th>Ghi chú</th></tr></thead>
+          <tbody id="reports"></tbody>
+        </table>
+      </div>
+    </section>
 
     <section>
       <h2>30 ngày qua</h2>
@@ -191,6 +209,18 @@
     </section>
 
     <section>
+      <h2>Thông báo 7 ngày qua</h2>
+      <p class="small" style="margin:0" id="push-line">—</p>
+      <div class="card mlist" id="missed-m"></div>
+      <div class="card scroll tablewrap">
+        <table>
+          <thead><tr><th>Không nhận được</th><th class="num">Số thông báo</th><th>Lần cuối</th><th>Hiện tại</th></tr></thead>
+          <tbody id="missed"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
       <h2>Lỗi app gửi về</h2>
       <p class="muted small" style="margin:0">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. Lỗi của bản mới nhất có viền đỏ.</p>
       <div class="card mlist" id="crashes-m"></div>
@@ -208,6 +238,8 @@
         <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
         <li>Phiên bản là bản app ở lần gần nhất máy báo về, suy ra từ những gì app nói mình hỗ trợ. "1.1+" là 1.1 trở lên, "≤ 1.0.8" là 1.0.8 trở xuống, dấu gạch là chưa biết. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
+        <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
+        <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. Đánh dấu đã xem làm trong database (reports.reviewed_at).</li>
         <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
         <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
       </ul>
@@ -354,13 +386,22 @@
       messages: real.reduce((n, a) => n + Number(a.messages), 0),
       paid: accounts.filter((a) => a.plus === 'Trả tiền').length,
       gifted: accounts.filter((a) => a.plus === 'Tặng').length,
+      on11: real.filter((a) => a.version === '1.1+').length,
+      onreal: real.length,
+      push: real.filter((a) => a.platform).length,
+      pushreal: real.length,
+      missed: data.pushes ? data.pushes.no_device + data.pushes.failed : 0,
+      reports: data.reportsWaiting || 0,
     };
+    $('t-reports').className = 'big' + (s.reports ? ' bad' : '');
     ['real', 'active7', 'paid'].forEach((k) => { $('s-' + k).textContent = fmt(s[k]); });
     Object.keys(s).forEach((k) => { const el = $('t-' + k); if (el) el.textContent = fmt(s[k]); });
     $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
     $('as-of-m').textContent = 'Số liệu ' + $('as-of').textContent.toLowerCase();
     renderCharts();
+    renderReports();
     renderAccounts();
+    renderPushes();
     renderCrashes();
   }
 
@@ -444,6 +485,78 @@
   const span = (text, cls) => { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; return s; };
   const away = (n) => (n === null ? 'Chưa' : n <= 0 ? 'Hôm nay' : n === 1 ? 'Hôm qua' : n + ' ngày trước');
 
+  const deviceNames = (p) => (p || '').split(', ').map((x) => (x === 'ios' ? 'iPhone' : x === 'android' ? 'Android' : x)).filter(Boolean).join(', ');
+
+  const REASONS = { spam: 'Spam hoặc quảng cáo', nudity: 'Ảnh nhạy cảm', violence: 'Bạo lực', harassment: 'Quấy rối', other: 'Lý do khác' };
+
+  function emptyRow(body, list, text, span) {
+    const tr = document.createElement('tr');
+    cell(tr, text, 'muted').colSpan = span;
+    body.append(tr);
+    list.append(Object.assign(div('mcard mmeta'), { textContent: text }));
+  }
+
+  function renderReports() {
+    const body = $('reports'), list = $('reports-m');
+    body.replaceChildren();
+    list.replaceChildren();
+    const rows = data.reports || [];
+    if (!rows.length) return emptyRow(body, list, 'Chưa có báo cáo nào.', 6);
+    rows.forEach((r) => {
+      const state = () => (r.reviewed_at ? chip('Đã xem', '') : chip('Chờ xem', 'new'));
+      const reason = REASONS[r.reason] || r.reason;
+      const about = (r.reported || 'Không rõ') + (r.post_gone ? '' : ' (một bài đăng)');
+      const day = dayLabel(vnDay(r.created_at));
+      const tr = document.createElement('tr');
+      cell(tr, state());
+      cell(tr, reason);
+      cell(tr, about);
+      cell(tr, r.reporter || 'Không rõ');
+      cell(tr, day);
+      cell(tr, r.note || '—', 'msg');
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(reason, 'mname'), state());
+      const meta = div('mmeta');
+      meta.textContent = about + ' · do ' + (r.reporter || 'không rõ') + ' báo · ' + day;
+      card.append(head, meta);
+      if (r.note) card.append(Object.assign(div('mkind'), { textContent: r.note }));
+      list.append(card);
+    });
+  }
+
+  function renderPushes() {
+    const body = $('missed'), list = $('missed-m');
+    body.replaceChildren();
+    list.replaceChildren();
+    const p = data.pushes;
+    $('push-line').textContent = p
+      ? fmt(p.sent) + ' đã gửi · ' + fmt(p.no_device) + ' không có máy nhận · ' + fmt(p.failed) + ' gửi lỗi'
+      : '—';
+    const rows = data.missed || [];
+    if (!rows.length) return emptyRow(body, list, 'Không ai bị mất thông báo.', 4);
+    const platforms = new Map(data.view.map((a) => [a.username, a.platform]));
+    rows.forEach((m) => {
+      const ok = !!platforms.get(m.username);
+      const now = () => span(ok ? 'Đã nhận lại được' : 'Vẫn chưa có máy', ok ? 'fresh' : 'warn');
+      const day = dayLabel(vnDay(m.last_at));
+      const tr = document.createElement('tr');
+      cell(tr, m.username);
+      cell(tr, fmt(m.count), 'num');
+      cell(tr, day);
+      cell(tr, now());
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(m.username, 'mname'), span(fmt(m.count) + ' thông báo · ' + day, 'mmeta'));
+      const meta = div('mmeta');
+      meta.append(now());
+      card.append(head, meta);
+      list.append(card);
+    });
+  }
+
   // Green on 1.1 or newer; nothing known reads as a dash.
   const versionClass = (v) => (v === '1.1+' ? 'fresh' : v ? '' : 'muted');
 
@@ -467,7 +580,7 @@
       cell(tr, fmt(a.posts), 'num');
       cell(tr, fmt(a.messages), 'num');
       cell(tr, fmt(a.friends), 'num');
-      cell(tr, (a.platform || '').split(', ').map((p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : p)).join(', ') || '—');
+      if (a.platform) cell(tr, deviceNames(a.platform)); else cell(tr, 'Không nhận thông báo', 'warn');
       cell(tr, a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
         : a.plus === 'Tặng' ? chip(a.plus_until ? 'Tặng, đến ' + dayLabel(vnDay(a.plus_until)) : 'Tặng, không hạn', 'gift')
         : '—');
@@ -492,7 +605,7 @@
       when.append(span(away(a.days_away), a.active24 ? 'fresh' : ''), ' · tham gia ' + dayLabel(a.joined));
       if (a.version) when.append(' · ', span('bản ' + a.version, versionClass(a.version)));
       const stats = div('mrow');
-      const device = (a.platform || '').split(', ').map((p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : p)).filter(Boolean).join(', ');
+      const device = deviceNames(a.platform);
       stats.append(
         span([fmt(a.posts) + ' bài', fmt(a.messages) + ' tin nhắn', fmt(a.friends) + ' bạn', device].filter(Boolean).join(' · '), 'mmeta'),
         a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
@@ -500,6 +613,11 @@
           : span('', ''),
       );
       card.append(head, when, stats);
+      if (!a.platform) {
+        const noPush = div('mmeta');
+        noPush.append(span('Không nhận thông báo', 'warn'));
+        card.append(noPush);
+      }
       return card;
     }));
     if (!rows.length) list.append(Object.assign(div('mcard mmeta'), { textContent: 'Không có tài khoản nào trong nhóm này.' }));
