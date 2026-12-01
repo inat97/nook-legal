@@ -183,7 +183,7 @@
       <div class="card mlist" id="accounts-m"></div>
       <div class="card scroll tablewrap">
         <table>
-          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Plus</th></tr></thead>
+          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Phiên bản</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Plus</th></tr></thead>
           <tbody id="accounts"></tbody>
         </table>
       </div>
@@ -207,6 +207,7 @@
       <ul>
         <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
+        <li>Phiên bản là bản app ở lần gần nhất máy báo về, suy ra từ những gì app nói mình hỗ trợ. "1.1+" là 1.1 trở lên, "≤ 1.0.8" là 1.0.8 trở xuống, dấu gạch là chưa biết. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
         <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
         <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
       </ul>
@@ -443,6 +444,9 @@
   const span = (text, cls) => { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; return s; };
   const away = (n) => (n === null ? 'Chưa' : n <= 0 ? 'Hôm nay' : n === 1 ? 'Hôm qua' : n + ' ngày trước');
 
+  // Green on 1.1 or newer; nothing known reads as a dash.
+  const versionClass = (v) => (v === '1.1+' ? 'fresh' : v ? '' : 'muted');
+
   function renderAccounts() {
     const g = $('group').value;
     const rows = data.view.filter((a) => !g || a.group === g)
@@ -457,6 +461,7 @@
       if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; who.append(n); }
       cell(tr, who);
       cell(tr, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
+      cell(tr, a.version || '—', versionClass(a.version));
       cell(tr, away(a.days_away), a.active24 ? 'fresh' : a.active7 ? '' : 'away');
       cell(tr, dayLabel(a.joined));
       cell(tr, fmt(a.posts), 'num');
@@ -470,7 +475,7 @@
     });
     if (!rows.length) {
       const tr = document.createElement('tr');
-      cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 9;
+      cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 10;
       body.append(tr);
     }
 
@@ -485,6 +490,7 @@
       head.append(who, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
       const when = div('mmeta');
       when.append(span(away(a.days_away), a.active24 ? 'fresh' : ''), ' · tham gia ' + dayLabel(a.joined));
+      if (a.version) when.append(' · ', span('bản ' + a.version, versionClass(a.version)));
       const stats = div('mrow');
       const device = (a.platform || '').split(', ').map((p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : p)).filter(Boolean).join(', ');
       stats.append(
