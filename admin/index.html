@@ -82,6 +82,13 @@
   .warn { color: var(--warn); }
   .bad { color: var(--bad); }
   .away { color: var(--muted); }
+  .health { margin: 10px 0 0; font-size: 14px; }
+  .health::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin-right: 8px; }
+  .health.good::before { background: var(--ok); }
+  .health.care::before { background: var(--warn); }
+  .health.broken::before { background: var(--bad); }
+  .health.broken { color: var(--bad); font-weight: 600; }
+  button.mini { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
   details { font-size: 13px; color: var(--muted); }
   details summary { cursor: pointer; color: var(--text); }
   details ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; max-width: 76ch; }
@@ -158,6 +165,7 @@
       </div>
       <p class="muted small as-of-m" id="as-of-m" style="display:none"></p>
       <p class="lede"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
+      <p class="health" id="health">—</p>
       <p class="error" id="main-error" role="alert" hidden></p>
     </header>
 
@@ -174,10 +182,11 @@
 
     <section>
       <h2>Báo cáo vi phạm</h2>
+      <p class="error" id="reports-error" role="alert" hidden></p>
       <div class="card mlist" id="reports-m"></div>
       <div class="card scroll tall tablewrap">
         <table>
-          <thead><tr><th>Trạng thái</th><th>Lý do</th><th>Bị báo cáo</th><th>Người báo cáo</th><th>Ngày</th><th>Ghi chú</th></tr></thead>
+          <thead><tr><th>Trạng thái</th><th>Lý do</th><th>Bị báo cáo</th><th>Người báo cáo</th><th>Ngày</th><th>Ghi chú</th><th></th></tr></thead>
           <tbody id="reports"></tbody>
         </table>
       </div>
@@ -229,6 +238,18 @@
     </section>
 
     <section>
+      <h2>Tình trạng máy chủ</h2>
+      <p class="small" style="margin:0" id="server-line">—</p>
+      <div class="card mlist" id="jobs-m"></div>
+      <div class="card scroll tablewrap">
+        <table>
+          <thead><tr><th>Việc tự động</th><th>Lịch chạy</th><th>Lần gần nhất</th><th class="num">Lỗi 7 ngày</th><th>Trạng thái</th></tr></thead>
+          <tbody id="jobs"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
       <h2>Lỗi app gửi về</h2>
       <p class="muted small" style="margin:0">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. Lỗi của bản mới nhất có viền đỏ.</p>
       <div class="card mlist" id="crashes-m"></div>
@@ -247,7 +268,8 @@
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
         <li>Phiên bản là bản app ở lần gần nhất máy báo về, suy ra từ những gì app nói mình hỗ trợ. "1.1+" là 1.1 trở lên, "≤ 1.0.8" là 1.0.8 trở xuống, dấu gạch là chưa biết. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
         <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
-        <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. Đánh dấu đã xem làm trong database (reports.reviewed_at).</li>
+        <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được.</li>
+        <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
         <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
         <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
       </ul>
@@ -287,27 +309,36 @@
     store.set('nk.refresh', tokens.refreshToken);
   }
 
+  // A call as the administrator, with a new token when the old one ran out.
+  // Null when the session is over: the sign-in form is up by then.
+  async function signedCall(path, options = {}) {
+    const go = (token) => call(path, { ...options, headers: { authorization: 'Bearer ' + token } });
+    let r = await go(store.get('nk.access'));
+    if (r.status === 401 && store.get('nk.refresh')) {
+      const fresh = await call('/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: store.get('nk.refresh') }) });
+      if (fresh.ok) {
+        keep(fresh.body);
+        r = await go(fresh.body.accessToken);
+      }
+    }
+    if (r.status === 401 || r.status === 403) {
+      store.clear();
+      data = null;
+      loginError(message(r.body));
+      show('login');
+      return null;
+    }
+    return r;
+  }
+
   async function load() {
     const access = store.get('nk.access');
     if (!access) { show('login'); return; }
     if (!data) show('loading');
     $('reload').disabled = true;
     try {
-      let r = await call('/overview', { headers: { authorization: 'Bearer ' + access } });
-      if (r.status === 401 && store.get('nk.refresh')) {
-        const fresh = await call('/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: store.get('nk.refresh') }) });
-        if (fresh.ok) {
-          keep(fresh.body);
-          r = await call('/overview', { headers: { authorization: 'Bearer ' + fresh.body.accessToken } });
-        }
-      }
-      if (r.status === 401 || r.status === 403) {
-        store.clear();
-        data = null;
-        loginError(message(r.body));
-        show('login');
-        return;
-      }
+      const r = await signedCall('/overview');
+      if (!r) return;
       if (!r.ok) throw new Error(message(r.body));
       data = r.body;
       $('main-error').hidden = true;
@@ -406,6 +437,7 @@
     Object.keys(s).forEach((k) => { const el = $('t-' + k); if (el) el.textContent = fmt(s[k]); });
     $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
     $('as-of-m').textContent = 'Số liệu ' + $('as-of').textContent.toLowerCase();
+    renderHealth();
     renderCharts();
     renderReports();
     renderAccounts();
@@ -509,7 +541,7 @@
     body.replaceChildren();
     list.replaceChildren();
     const rows = data.reports || [];
-    if (!rows.length) return emptyRow(body, list, 'Chưa có báo cáo nào.', 6);
+    if (!rows.length) return emptyRow(body, list, 'Chưa có báo cáo nào.', 7);
     rows.forEach((r) => {
       const state = () => (r.reviewed_at ? chip('Đã xem', '') : chip('Chờ xem', 'new'));
       const reason = REASONS[r.reason] || r.reason;
@@ -522,6 +554,7 @@
       cell(tr, r.reporter || 'Không rõ');
       cell(tr, day);
       cell(tr, r.note || '—', 'msg');
+      cell(tr, reviewButton(r), 'num');
       body.append(tr);
       const card = div('mcard');
       const head = div('mrow');
@@ -530,6 +563,98 @@
       meta.textContent = about + ' · do ' + (r.reporter || 'không rõ') + ' báo · ' + day;
       card.append(head, meta);
       if (r.note) card.append(Object.assign(div('mkind'), { textContent: r.note }));
+      const act = div('');
+      act.append(reviewButton(r));
+      card.append(act);
+      list.append(card);
+    });
+  }
+
+  function reviewButton(r) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini';
+    b.textContent = r.reviewed_at ? 'Bỏ đánh dấu' : 'Đánh dấu đã xem';
+    b.addEventListener('click', () => review(r, b));
+    return b;
+  }
+
+  async function review(r, button) {
+    const error = (text) => { $('reports-error').textContent = text; $('reports-error').hidden = !text; };
+    error('');
+    button.disabled = true;
+    try {
+      const res = await signedCall('/reports/review', { method: 'POST', body: JSON.stringify({ id: r.id, reviewed: !r.reviewed_at }) });
+      if (!res) return;
+      if (!res.ok) { error(message(res.body)); return; }
+      const was = !!r.reviewed_at;
+      r.reviewed_at = res.body.reviewedAt;
+      if (data && was !== !!r.reviewed_at) data.reportsWaiting = Math.max(0, (data.reportsWaiting || 0) + (was ? 1 : -1));
+      if (data) render();
+    } catch {
+      error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  const JOBS = {
+    'locket-drain-notifications': 'Gửi thông báo',
+    'locket-keep-api-warm': 'Giữ máy chủ sẵn sàng',
+    'locket-anniversary-reminders': 'Nhắc ngày kỷ niệm',
+    'locket-purge-rate-limits': 'Dọn bộ đếm chống spam',
+    'locket-purge-cron-history': 'Dọn nhật ký',
+  };
+  const vnTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+  const vnStamp = (iso) => vnTime(iso) + ' ' + dayLabel(vnDay(iso));
+  const jobState = (j) => (!j.active ? ['Đã tắt', 'bad']
+    : j.late ? ['Không chạy đúng giờ', 'bad']
+    : !j.last_at ? ['Chưa chạy lần nào', 'muted']
+    : j.last_status === 'failed' ? ['Lần cuối bị lỗi', 'bad']
+    : ['Đang chạy tốt', 'fresh']);
+
+  function renderHealth() {
+    const h = data.server, line = $('health'), body = $('jobs'), list = $('jobs-m');
+    const set = (text, cls) => { line.textContent = text; line.className = 'health ' + cls; };
+    body.replaceChildren();
+    list.replaceChildren();
+    if (!h) {
+      set('Chưa đọc được tình trạng máy chủ.', 'care');
+      $('server-line').textContent = '—';
+      return emptyRow(body, list, 'Chưa đọc được.', 5);
+    }
+    const q = h.queue || {}, c = h.calls, jobs = h.jobs || [];
+    const wrong = jobs.filter((j) => jobState(j)[1] === 'bad');
+    const problems = [];
+    if (q.stuck) problems.push(fmt(q.stuck) + ' thông báo bị kẹt từ ' + vnStamp(q.stuck_since));
+    wrong.forEach((j) => problems.push((JOBS[j.name] || j.name) + ': ' + jobState(j)[0].toLowerCase()));
+    if (c && !c.ok) problems.push(c.bad ? 'máy chủ không trả lời lần nào trong 1 giờ qua' : 'không có lần gọi nào trong 1 giờ qua');
+    // A call that failed now and then is worth knowing, not an alarm; nor is
+    // what could not be read good news.
+    if (problems.length) set('Máy chủ có vấn đề: ' + problems.join('; ') + '.', 'broken');
+    else if (!c || !h.jobs) set('Chưa đọc được hết tình trạng máy chủ.', 'care');
+    else if (c.bad) set('Máy chủ đang chạy, nhưng ' + fmt(c.bad) + ' lần gọi bị lỗi trong 1 giờ qua.', 'care');
+    else set('Máy chủ đang chạy tốt.', 'good');
+    $('server-line').textContent = fmt(q.waiting) + ' thông báo đang chờ gửi · ' + fmt(q.stuck) + ' bị kẹt'
+      + (c ? ' · 1 giờ qua: ' + fmt(c.ok) + ' lần gọi được, ' + fmt(c.bad) + ' lần lỗi' : '');
+    if (!jobs.length) return emptyRow(body, list, 'Chưa đọc được các việc tự động.', 5);
+    jobs.forEach((j) => {
+      const name = JOBS[j.name] || j.name, [text, cls] = jobState(j);
+      const when = j.last_at ? vnStamp(j.last_at) : '—', plan = j.every_minute ? 'Mỗi phút' : 'Mỗi ngày';
+      const tr = document.createElement('tr');
+      cell(tr, name);
+      cell(tr, plan);
+      cell(tr, when);
+      cell(tr, fmt(j.failed_7d), 'num' + (j.failed_7d ? ' warn' : ''));
+      cell(tr, text, cls);
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(name, 'mname'), span(text, 'small ' + cls));
+      const meta = div('mmeta');
+      meta.append(plan + ' · gần nhất ' + when);
+      if (j.failed_7d) meta.append(' · ', span(fmt(j.failed_7d) + ' lỗi trong 7 ngày', 'warn'));
+      card.append(head, meta);
       list.append(card);
     });
   }
