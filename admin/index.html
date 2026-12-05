@@ -175,7 +175,7 @@
       <div class="card tile"><span class="label">Người mới 7 ngày</span><span class="big" id="t-new7">—</span><span class="sub"><b id="t-newprev">—</b> ở 7 ngày trước đó</span></div>
       <div class="card tile"><span class="label">Ảnh và video đã đăng</span><span class="big" id="t-posts">—</span><span class="sub"><b id="t-messages">—</b> tin nhắn đã gửi</span></div>
       <div class="card tile"><span class="label">Plus trả tiền</span><span class="big" id="t-paid">—</span><span class="sub"><b id="t-gifted">—</b> người được tặng Plus</span></div>
-      <div class="card tile"><span class="label">Đã lên bản 1.1</span><span class="big"><span id="t-on11">—</span><span class="of">/<span id="t-onreal">—</span></span></span><span class="sub">người dùng thật</span></div>
+      <div class="card tile"><span class="label">Đã lên bản mới nhất (<span id="t-latest">1.1.2</span>)</span><span class="big"><span id="t-on11">—</span><span class="of">/<span id="t-onreal">—</span></span></span><span class="sub">người dùng thật</span></div>
       <div class="card tile"><span class="label">Nhận được thông báo</span><span class="big"><span id="t-push">—</span><span class="of">/<span id="t-pushreal">—</span></span></span><span class="sub"><b id="t-missed">—</b> thông báo không tới trong 7 ngày</span></div>
       <div class="card tile"><span class="label">Báo cáo chờ xem</span><span class="big" id="t-reports">—</span><span class="sub">từ người dùng</span></div>
     </div>
@@ -266,7 +266,7 @@
       <ul>
         <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
-        <li>Phiên bản là bản app ở lần gần nhất máy báo về, suy ra từ những gì app nói mình hỗ trợ. "1.1+" là 1.1 trở lên, "≤ 1.0.8" là 1.0.8 trở xuống, dấu gạch là chưa biết. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
+        <li>Phiên bản là bản app ở lần gần nhất máy báo về, suy ra từ những gì app nói mình hỗ trợ. 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
         <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
         <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được.</li>
         <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
@@ -282,6 +282,9 @@
   const API = 'https://fldvxoqegvqhuvxjetzw.supabase.co/functions/v1/admin';
   const HEADERS = { 'content-type': 'application/json', 'x-region': 'ap-northeast-1' };
   const REAL = ['Người dùng', 'Của bạn'];
+  // The newest release on the store, as admin_overview() names it. Raise it
+  // with the server's labels (supabase/migrations/*admin_overview*).
+  const LATEST = '1.1.2';
   const $ = (id) => document.getElementById(id);
   const store = {
     get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -425,7 +428,7 @@
       messages: real.reduce((n, a) => n + Number(a.messages), 0),
       paid: accounts.filter((a) => a.plus === 'Trả tiền').length,
       gifted: accounts.filter((a) => a.plus === 'Tặng').length,
-      on11: real.filter((a) => a.version === '1.1+').length,
+      on11: real.filter((a) => a.version === LATEST).length,
       onreal: real.length,
       push: real.filter((a) => a.platform).length,
       pushreal: real.length,
@@ -435,6 +438,7 @@
     $('t-reports').className = 'big' + (s.reports ? ' bad' : '');
     ['real', 'active7', 'paid'].forEach((k) => { $('s-' + k).textContent = fmt(s[k]); });
     Object.keys(s).forEach((k) => { const el = $('t-' + k); if (el) el.textContent = fmt(s[k]); });
+    $('t-latest').textContent = LATEST;
     $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
     $('as-of-m').textContent = 'Số liệu ' + $('as-of').textContent.toLowerCase();
     renderHealth();
@@ -707,8 +711,8 @@
     return box;
   }
 
-  // Green on 1.1 or newer; nothing known reads as a dash.
-  const versionClass = (v) => (v === '1.1+' ? 'fresh' : v ? '' : 'muted');
+  // Green on the newest version; nothing known reads as a dash.
+  const versionClass = (v) => (v === LATEST ? 'fresh' : v ? '' : 'muted');
 
   function renderAccounts() {
     const g = $('group').value;
