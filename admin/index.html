@@ -63,6 +63,7 @@
   td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
   .num { text-align: right; }
+  .num small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; }
   .msg { min-width: 260px; max-width: 560px; word-break: break-word; }
   .user { display: flex; gap: 10px; align-items: center; }
   .user small { display: block; color: var(--muted); }
@@ -220,7 +221,7 @@
       <div class="card mlist" id="accounts-m"></div>
       <div class="card scroll tablewrap">
         <table>
-          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Phiên bản</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Nước</th><th>Plus</th></tr></thead>
+          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Phiên bản</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin đã gửi</th><th class="num">Bạn bè</th><th>Máy</th><th>Nước</th><th>Plus</th></tr></thead>
           <tbody id="accounts"></tbody>
         </table>
       </div>
@@ -268,6 +269,7 @@
       <ul>
         <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
+        <li>Tin đã gửi là số tin người đó tự viết, trong chat riêng và trong nhóm, kể cả sticker và ảnh gửi trong chat; không tính tin nhận được, thả cảm xúc, hay dòng của nhóm như "Minh đã thêm Lan". Bài và tin đã gửi tính từ lúc tham gia; dòng nhỏ bên dưới (trên điện thoại là dòng "7 ngày qua") là phần trong 7 ngày gần nhất.</li>
         <li>Phiên bản là bản app ở lần gần nhất máy báo về. Từ 1.1.3 app tự gửi số phiên bản nên hiện đúng từng bản; bản cũ hơn thì suy ra từ những gì app nói mình hỗ trợ: 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
         <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
         <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
@@ -743,6 +745,16 @@
     if (counts.get('')) box.append(' · ', span('chưa rõ ' + fmt(counts.get('')), 'muted nowrap'));
   }
 
+  // A total, and under it how much of it came in the last 7 days.
+  const withWeek = (total, week) => {
+    const box = document.createElement('span');
+    box.append(fmt(total));
+    const small = document.createElement('small');
+    small.textContent = Number(week || 0) ? '+' + fmt(week) + ' trong 7 ngày' : 'không có trong 7 ngày';
+    box.append(small);
+    return box;
+  };
+
   // Green on the newest version; nothing known reads as a dash.
   const versionClass = (v) => (v === LATEST ? 'fresh' : v ? '' : 'muted');
 
@@ -764,8 +776,8 @@
       cell(tr, a.version || '—', versionClass(a.version));
       cell(tr, away(a.days_away), a.active24 ? 'fresh' : a.active7 ? '' : 'away');
       cell(tr, dayLabel(a.joined));
-      cell(tr, fmt(a.posts), 'num');
-      cell(tr, fmt(a.messages), 'num');
+      cell(tr, withWeek(a.posts, a.posts_7d), 'num');
+      cell(tr, withWeek(a.messages, a.messages_7d), 'num');
       cell(tr, fmt(a.friends), 'num');
       if (a.platform) cell(tr, deviceNames(a.platform)); else cell(tr, 'Không nhận thông báo', 'warn');
       cell(tr, a.country ? countryLabel(a.country) : '—', a.country ? 'country' : 'muted');
@@ -798,12 +810,15 @@
       const stats = div('mrow');
       const device = deviceNames(a.platform);
       stats.append(
-        span([fmt(a.posts) + ' bài', fmt(a.messages) + ' tin nhắn', fmt(a.friends) + ' bạn', device].filter(Boolean).join(' · '), 'mmeta'),
+        span([fmt(a.posts) + ' bài', fmt(a.messages) + ' tin đã gửi', fmt(a.friends) + ' bạn', device].filter(Boolean).join(' · '), 'mmeta'),
         a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
           : a.plus === 'Tặng' ? chip(a.plus_until ? 'Plus đến ' + dayLabel(vnDay(a.plus_until)) : 'Plus tặng', 'gift')
           : span('', ''),
       );
-      card.append(head, when, stats);
+      // What a total from the start cannot say: whether they still do it.
+      const week = div('mmeta');
+      week.textContent = '7 ngày qua: ' + fmt(a.posts_7d) + ' bài, ' + fmt(a.messages_7d) + ' tin';
+      card.append(head, when, stats, week);
       if (!a.platform) {
         const noPush = div('mmeta');
         noPush.append(span('Không nhận thông báo', 'warn'));
