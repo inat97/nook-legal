@@ -72,6 +72,7 @@
   .mcard.mperson { display: flex; gap: 12px; align-items: flex-start; }
   .mperson > .avatar { width: 40px; height: 40px; }
   .mbody { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  td.country, .nowrap { white-space: nowrap; }
   .chip { display: inline-block; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; font-size: 12px; }
   .chip.real { color: var(--text); border-color: var(--muted); }
   .chip.paid { color: var(--ok); border-color: var(--ok); }
@@ -166,6 +167,7 @@
       <p class="muted small as-of-m" id="as-of-m" style="display:none"></p>
       <p class="lede"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
       <p class="health" id="health">—</p>
+      <p class="small" id="countries" style="margin:6px 0 0">—</p>
       <p class="error" id="main-error" role="alert" hidden></p>
     </header>
 
@@ -218,7 +220,7 @@
       <div class="card mlist" id="accounts-m"></div>
       <div class="card scroll tablewrap">
         <table>
-          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Phiên bản</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Plus</th></tr></thead>
+          <thead><tr><th>Tài khoản</th><th>Nhóm</th><th>Phiên bản</th><th>Hoạt động gần nhất</th><th>Tham gia</th><th class="num">Bài</th><th class="num">Tin nhắn</th><th class="num">Bạn bè</th><th>Máy</th><th>Nước</th><th>Plus</th></tr></thead>
           <tbody id="accounts"></tbody>
         </table>
       </div>
@@ -267,6 +269,7 @@
         <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
         <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
         <li>Phiên bản là bản app ở lần gần nhất máy báo về. Từ 1.1.3 app tự gửi số phiên bản nên hiện đúng từng bản; bản cũ hơn thì suy ra từ những gì app nói mình hỗ trợ: 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
+        <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
         <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
         <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được.</li>
         <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
@@ -441,6 +444,7 @@
     $('t-latest').textContent = LATEST;
     $('as-of').textContent = 'Lúc ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' ' + dayLabel(today);
     $('as-of-m').textContent = 'Số liệu ' + $('as-of').textContent.toLowerCase();
+    renderCountries(real);
     renderHealth();
     renderCharts();
     renderReports();
@@ -711,6 +715,34 @@
     return box;
   }
 
+  // "🇻🇳 Việt Nam" from "VN", in Vietnamese where the browser knows the name.
+  const regionNames = (() => { try { return new Intl.DisplayNames(['vi'], { type: 'region' }); } catch { return null; } })();
+  const countryLabel = (code) => {
+    const flag = [...code].map((c) => String.fromCodePoint(0x1f1a5 + c.charCodeAt(0))).join('');
+    let name = code;
+    try { name = (regionNames && regionNames.of(code)) || code; } catch {}
+    return flag + ' ' + name;
+  };
+
+  // Real people by the country they were last seen in, most first.
+  function renderCountries(real) {
+    const counts = new Map();
+    real.forEach((a) => counts.set(a.country || '', (counts.get(a.country || '') || 0) + 1));
+    const known = [...counts].filter(([c]) => c).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+    const box = $('countries');
+    box.replaceChildren('Người dùng thật theo nước: ');
+    if (!known.length) { box.append(span('chưa rõ ai ở đâu', 'muted')); return; }
+    known.forEach(([c, n], i) => {
+      if (i) box.append(' · ');
+      const item = span(countryLabel(c) + ' ', 'nowrap');
+      const b = document.createElement('b');
+      b.textContent = fmt(n);
+      item.append(b);
+      box.append(item);
+    });
+    if (counts.get('')) box.append(' · ', span('chưa rõ ' + fmt(counts.get('')), 'muted nowrap'));
+  }
+
   // Green on the newest version; nothing known reads as a dash.
   const versionClass = (v) => (v === LATEST ? 'fresh' : v ? '' : 'muted');
 
@@ -736,6 +768,7 @@
       cell(tr, fmt(a.messages), 'num');
       cell(tr, fmt(a.friends), 'num');
       if (a.platform) cell(tr, deviceNames(a.platform)); else cell(tr, 'Không nhận thông báo', 'warn');
+      cell(tr, a.country ? countryLabel(a.country) : '—', a.country ? 'country' : 'muted');
       cell(tr, a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
         : a.plus === 'Tặng' ? chip(a.plus_until ? 'Tặng, đến ' + dayLabel(vnDay(a.plus_until)) : 'Tặng, không hạn', 'gift')
         : '—');
@@ -743,7 +776,7 @@
     });
     if (!rows.length) {
       const tr = document.createElement('tr');
-      cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 10;
+      cell(tr, 'Không có tài khoản nào trong nhóm này.', 'muted').colSpan = 11;
       body.append(tr);
     }
 
@@ -761,6 +794,7 @@
       const when = div('mmeta');
       when.append(span(away(a.days_away), a.active24 ? 'fresh' : ''), ' · tham gia ' + dayLabel(a.joined));
       if (a.version) when.append(' · ', span('bản ' + a.version, versionClass(a.version)));
+      if (a.country) when.append(' · ', span(countryLabel(a.country)));
       const stats = div('mrow');
       const device = deviceNames(a.platform);
       stats.append(
