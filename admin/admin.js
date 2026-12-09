@@ -39,6 +39,31 @@
     $('loading').hidden = view !== 'loading';
     $('main').hidden = view !== 'main';
   };
+  // ---- tabs ---------------------------------------------------------------
+  // One page in five tabs, all drawn from the one /overview answer, so
+  // switching asks the server nothing. The tab is the address's #, so a
+  // reload or Back keeps it and a link can open the reports straight away.
+  const TABS = ['tong-quan', 'bao-cao', 'nguoi-dung', 'tang-truong', 'he-thong'];
+  let tab = null;
+  function showTab(name) {
+    if (!TABS.includes(name)) name = TABS[0];
+    if (name === tab) return;
+    tab = name;
+    TABS.forEach((t) => { $('p-' + t).hidden = t !== name; });
+    document.querySelectorAll('#tabs a').forEach((a) => {
+      if (a.dataset.tab === name) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      else a.removeAttribute('aria-current');
+    });
+    // A new tab starts at its top, under the bar, not wherever the last
+    // one had been scrolled to.
+    const top = document.querySelector('#main > header').getBoundingClientRect().bottom + window.scrollY;
+    if (window.scrollY > top) window.scrollTo(0, top);
+    // The charts are drawn at their box's size, which a hidden tab has not.
+    if (data && name === 'tong-quan') renderCharts();
+  }
+  window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+  showTab(location.hash.slice(1));
+
   const message = (body) => (body && body.error && body.error.message) || 'Máy chủ không trả lời. Thử lại sau ít phút.';
 
   async function call(path, options = {}) {
@@ -230,7 +255,7 @@
     show('login');
   });
   $('group').addEventListener('change', () => data && renderAccounts());
-  window.addEventListener('resize', () => { if (data) renderCharts(); });
+  window.addEventListener('resize', () => { if (data && tab === 'tong-quan') renderCharts(); });
 
   // ---- drawing --------------------------------------------------------
   const vnDay = (iso) => {
@@ -287,13 +312,40 @@
     renderCountries(real);
     renderWidgets();
     renderHealth();
-    renderCharts();
+    if (tab === 'tong-quan') renderCharts();
     renderReports();
     renderCampaign(now);
     renderRetention(accounts, today);
     renderAccounts();
     renderPushes();
     renderCrashes();
+    renderAttention();
+  }
+
+  // What wants looking at, on the overview and on the tabs' names: reports
+  // waiting, a server in trouble, a campaign whose announcement did not go.
+  function renderAttention() {
+    const waiting = Number(data.reportsWaiting || 0);
+    const broken = $('health').classList.contains('broken');
+    $('tab-reports').hidden = !waiting;
+    $('tab-reports').textContent = waiting ? fmt(waiting) : '';
+    $('tab-system').hidden = !broken;
+    const items = [];
+    if (waiting) items.push([fmt(waiting) + ' báo cáo chờ xem', 'bao-cao']);
+    if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
+    if (!$('campaign').hidden && $('campaign-line').classList.contains('bad')) items.push(['chiến dịch Giáng sinh', 'tang-truong']);
+    const box = $('attention');
+    box.replaceChildren();
+    box.hidden = !items.length;
+    if (!items.length) return;
+    box.append('Cần xem: ');
+    items.forEach(([text, to], i) => {
+      if (i) box.append(' · ');
+      const a = document.createElement('a');
+      a.href = '#' + to;
+      a.textContent = text;
+      box.append(a);
+    });
   }
 
   function renderCharts() {
@@ -711,7 +763,7 @@
 
   function renderHealth() {
     const h = data.server, line = $('health'), body = $('jobs'), list = $('jobs-m');
-    const set = (text, cls) => { line.textContent = text; line.className = 'health ' + cls; };
+    const set = (text, cls) => { line.textContent = text; line.className = 'health flush ' + cls; };
     body.replaceChildren();
     list.replaceChildren();
     if (!h) {

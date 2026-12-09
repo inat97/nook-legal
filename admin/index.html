@@ -10,7 +10,7 @@
      never navigates (a password in a URL), whether or not the script ran. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.r2.cloudflarestorage.com https://fldvxoqegvqhuvxjetzw.supabase.co; media-src https://*.r2.cloudflarestorage.com https://fldvxoqegvqhuvxjetzw.supabase.co; connect-src https://fldvxoqegvqhuvxjetzw.supabase.co https://itunes.apple.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Nook Admin</title>
-<link rel="stylesheet" href="admin.css?v=04779f3851">
+<link rel="stylesheet" href="admin.css?v=bdaaa7c769">
 </head>
 <body>
 <div class="wrap">
@@ -73,172 +73,190 @@
         </div>
       </div>
       <p class="muted small as-of-m" id="as-of-m"></p>
-      <p class="lede"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
-      <p class="health" id="health">—</p>
-      <p class="small mt6" id="countries">—</p>
-      <p class="small mt6" id="widgets" hidden></p>
       <p class="error" id="main-error" role="alert" hidden></p>
     </header>
-
-    <div class="tiles">
-      <div class="card tile"><span class="label">Người dùng thật</span><span class="big" id="t-real">—</span><span class="sub">gồm <b id="t-own">—</b> tài khoản của bạn</span></div>
-      <div class="card tile"><span class="label">Hoạt động 7 ngày</span><span class="big" id="t-active7">—</span><span class="sub"><b id="t-active24">—</b> trong 24 giờ qua</span></div>
-      <div class="card tile"><span class="label">Người mới 7 ngày</span><span class="big" id="t-new7">—</span><span class="sub"><b id="t-newprev">—</b> ở 7 ngày trước đó</span></div>
-      <div class="card tile"><span class="label">Ảnh và video đã đăng</span><span class="big" id="t-posts">—</span><span class="sub"><b id="t-messages">—</b> tin nhắn đã gửi</span></div>
-      <div class="card tile"><span class="label">Plus trả tiền</span><span class="big" id="t-paid">—</span><span class="sub"><b id="t-gifted">—</b> người được tặng Plus</span></div>
-      <div class="card tile"><span class="label">Đã lên bản mới nhất (<span id="t-latest">1.1.3</span>)</span><span class="big"><span id="t-on11">—</span><span class="of">/<span id="t-onreal">—</span></span></span><span class="sub">người dùng thật</span></div>
-      <div class="card tile"><span class="label">Nhận được thông báo</span><span class="big"><span id="t-push">—</span><span class="of">/<span id="t-pushreal">—</span></span></span><span class="sub"><b id="t-missed">—</b> thông báo không tới trong 7 ngày</span></div>
-      <div class="card tile"><span class="label">Báo cáo chờ xem</span><span class="big" id="t-reports">—</span><span class="sub">từ người dùng</span></div>
-    </div>
-
-    <section>
-      <h2>Báo cáo vi phạm</h2>
-      <p class="error" id="reports-error" role="alert" hidden></p>
-      <p class="small fresh flush" id="reports-done" role="status" hidden></p>
-      <div class="card mlist" id="reports-m"></div>
-      <div class="card scroll tall tablewrap">
-        <table>
-          <thead><tr><th>Trạng thái</th><th>Lý do</th><th>Bị báo cáo</th><th>Người báo cáo</th><th>Ngày</th><th>Ghi chú</th><th></th></tr></thead>
-          <tbody id="reports"></tbody>
-        </table>
+    <nav class="tabs" id="tabs" aria-label="Các mục">
+      <a href="#tong-quan" data-tab="tong-quan">Tổng quan</a>
+      <a href="#bao-cao" data-tab="bao-cao">Báo cáo<span class="count" id="tab-reports" hidden></span></a>
+      <a href="#nguoi-dung" data-tab="nguoi-dung">Người dùng</a>
+      <a href="#tang-truong" data-tab="tang-truong">Tăng trưởng</a>
+      <a href="#he-thong" data-tab="he-thong">Hệ thống<span class="dot" id="tab-system" hidden><span class="sr"> (có vấn đề)</span></span></a>
+    </nav>
+    <div class="panel stack28" id="p-tong-quan" hidden>
+      <div class="summary">
+        <p class="lede flush"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
+        <p class="health flush" id="health">—</p>
+        <p class="attention flush" id="attention" hidden></p>
       </div>
-    </section>
-
-    <section id="campaign" hidden>
-      <h2>Chiến dịch Giáng sinh</h2>
-      <p class="small flush" id="campaign-line">—</p>
-      <div class="tiles tiles3">
-        <div class="card tile"><span class="label">Vào qua link mời</span><span class="big" id="k-joined">—</span><span class="sub">từ 15/12 đến hết 31/12</span></div>
-        <div class="card tile"><span class="label">Đủ điều kiện</span><span class="big" id="k-eligible">—</span><span class="sub">đã đăng ảnh sau khi vào</span></div>
-        <div class="card tile"><span class="label">Đã nhận Plus</span><span class="big" id="k-paid">—</span><span class="sub">người, từ <b id="k-pairs">—</b> lời mời</span></div>
+      <div class="tiles">
+        <div class="card tile"><span class="label">Người dùng thật</span><span class="big" id="t-real">—</span><span class="sub">gồm <b id="t-own">—</b> tài khoản của bạn</span></div>
+        <div class="card tile"><span class="label">Hoạt động 7 ngày</span><span class="big" id="t-active7">—</span><span class="sub"><b id="t-active24">—</b> trong 24 giờ qua</span></div>
+        <div class="card tile"><span class="label">Người mới 7 ngày</span><span class="big" id="t-new7">—</span><span class="sub"><b id="t-newprev">—</b> ở 7 ngày trước đó</span></div>
+        <div class="card tile"><span class="label">Ảnh và video đã đăng</span><span class="big" id="t-posts">—</span><span class="sub"><b id="t-messages">—</b> tin nhắn đã gửi</span></div>
+        <div class="card tile"><span class="label">Plus trả tiền</span><span class="big" id="t-paid">—</span><span class="sub"><b id="t-gifted">—</b> người được tặng Plus</span></div>
+        <div class="card tile"><span class="label">Đã lên bản mới nhất (<span id="t-latest">1.1.3</span>)</span><span class="big"><span id="t-on11">—</span><span class="of">/<span id="t-onreal">—</span></span></span><span class="sub">người dùng thật</span></div>
+        <div class="card tile"><span class="label">Nhận được thông báo</span><span class="big"><span id="t-push">—</span><span class="of">/<span id="t-pushreal">—</span></span></span><span class="sub"><b id="t-missed">—</b> thông báo không tới trong 7 ngày</span></div>
+        <div class="card tile"><span class="label">Báo cáo chờ xem</span><span class="big" id="t-reports">—</span><span class="sub">từ người dùng</span></div>
       </div>
-      <div class="card mlist" id="campaign-m"></div>
-      <div class="card scroll tall tablewrap">
-        <table>
-          <thead><tr><th>Người mời</th><th>Người được mời</th><th>Vào lúc</th><th class="num">Ảnh đã đăng</th><th>Plus</th></tr></thead>
-          <tbody id="campaign-rows"></tbody>
-        </table>
-      </div>
-      <p class="muted small flush">Theo đúng luật của chiến dịch: tài khoản vào qua link mời của một người bạn từ 15/12 đến hết 31/12 (giờ Việt Nam), đăng ít nhất một ảnh sau khi vào thì cả hai được 1 tháng Plus. Việc trả thưởng chạy mỗi tối 20:30 đến 03/01. Không tính tuantest và linhtest.</p>
-    </section>
 
-    <section>
-      <h2>30 ngày qua</h2>
-      <div class="charts">
-        <div class="card chart"><h3>Người hoạt động mỗi ngày</h3><div class="plot" id="c-active"></div></div>
-        <div class="card chart"><h3>Ảnh, video và tin nhắn mỗi ngày</h3>
-          <div class="legend"><span><i class="c1"></i>Ảnh và video</span><span><i class="c2"></i>Tin nhắn</span></div>
-          <div class="plot" id="c-content"></div></div>
-        <div class="card chart"><h3>Tài khoản mới mỗi ngày</h3><div class="plot" id="c-signups"></div></div>
-      </div>
-      <p class="muted small flush">Một người được tính là hoạt động trong ngày khi họ đăng ảnh, nhắn tin hoặc xem ảnh của bạn bè. Tài khoản mới gồm cả tài khoản thử.</p>
-    </section>
 
-    <section>
-      <h2>Người mới có ở lại không</h2>
-      <div class="card funnel" id="funnel"></div>
-      <div class="card mlist" id="cohorts-m"></div>
-      <div class="card scroll tall tablewrap">
-        <table>
-          <thead><tr><th>Đăng ký trong tuần</th><th class="num">Người mới</th><th class="num">Có bạn</th><th class="num">Đăng ảnh</th><th class="num">Sau 1 tuần</th><th class="num">Sau 2 tuần</th><th class="num">Sau 4 tuần</th></tr></thead>
-          <tbody id="cohorts"></tbody>
-        </table>
-      </div>
-      <p class="muted small flush">Chỉ tính nhóm "Người dùng": không gồm tài khoản của bạn và tài khoản thử. "Sau 1 tuần" là có hoạt động (đăng ảnh, nhắn tin hoặc xem ảnh của bạn bè) trong ngày thứ 8 đến 14 kể từ khi đăng ký, "sau 2 tuần" là ngày 15 đến 21, "sau 4 tuần" là ngày 29 đến 35. Mỗi ô chỉ tính những người đã qua hết tuần đó. Widget không biết được theo tài khoản (app đếm ẩn danh), nên bước đó tính theo máy.</p>
-    </section>
-
-    <section>
-      <div class="tools">
-        <h2>Tài khoản</h2>
-        <div class="filters">
-        <input type="search" id="q" placeholder="Tìm theo tên" aria-label="Tìm tài khoản theo tên" autocomplete="off" spellcheck="false">
-        <select id="sort" class="phone-only" aria-label="Sắp xếp">
-          <option value="last">Mới hoạt động nhất</option>
-          <option value="joined">Mới tham gia nhất</option>
-          <option value="posts">Nhiều bài nhất</option>
-          <option value="messages">Nhiều tin nhất</option>
-          <option value="friends">Nhiều bạn nhất</option>
-          <option value="name">Tên A–Z</option>
-        </select>
-        <select id="group" aria-label="Lọc theo nhóm">
-          <option value="">Tất cả nhóm</option>
-          <option>Người dùng</option>
-          <option>Của bạn</option>
-          <option>Thử nghiệm</option>
-          <option>Có thể là thử</option>
-        </select>
+      <section>
+        <h2>30 ngày qua</h2>
+        <div class="charts">
+          <div class="card chart"><h3>Người hoạt động mỗi ngày</h3><div class="plot" id="c-active"></div></div>
+          <div class="card chart"><h3>Ảnh, video và tin nhắn mỗi ngày</h3>
+            <div class="legend"><span><i class="c1"></i>Ảnh và video</span><span><i class="c2"></i>Tin nhắn</span></div>
+            <div class="plot" id="c-content"></div></div>
+          <div class="card chart"><h3>Tài khoản mới mỗi ngày</h3><div class="plot" id="c-signups"></div></div>
         </div>
+        <p class="muted small flush">Một người được tính là hoạt động trong ngày khi họ đăng ảnh, nhắn tin hoặc xem ảnh của bạn bè. Tài khoản mới gồm cả tài khoản thử.</p>
+      </section>
+    </div>
+    <div class="panel stack28" id="p-bao-cao" hidden>
+      <section>
+        <h2>Báo cáo vi phạm</h2>
+        <p class="error" id="reports-error" role="alert" hidden></p>
+        <p class="small fresh flush" id="reports-done" role="status" hidden></p>
+        <div class="card mlist" id="reports-m"></div>
+        <div class="card scroll tall tablewrap">
+          <table>
+            <thead><tr><th>Trạng thái</th><th>Lý do</th><th>Bị báo cáo</th><th>Người báo cáo</th><th>Ngày</th><th>Ghi chú</th><th></th></tr></thead>
+            <tbody id="reports"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <div class="panel stack28" id="p-nguoi-dung" hidden>
+      <div class="lines">
+        <p class="small flush" id="countries">—</p>
+        <p class="small flush" id="widgets" hidden></p>
       </div>
-      <p class="error" id="accounts-error" role="alert" hidden></p>
-      <p class="small fresh flush" id="accounts-done" role="status" hidden></p>
-      <div class="card mlist" id="accounts-m"></div>
-      <div class="card scroll tablewrap">
-        <table>
-          <thead id="accounts-head"><tr><th data-sort="name">Tài khoản</th><th data-sort="group">Nhóm</th><th data-sort="version">Phiên bản</th><th data-sort="last">Hoạt động gần nhất</th><th data-sort="joined">Tham gia</th><th class="num" data-sort="posts">Bài</th><th class="num" data-sort="messages">Tin đã gửi</th><th class="num" data-sort="friends">Bạn bè</th><th data-sort="platform">Máy</th><th data-sort="country">Nước</th><th data-sort="plus">Plus</th></tr></thead>
-          <tbody id="accounts"></tbody>
-        </table>
-      </div>
-      <p class="muted small flush" id="accounts-count"></p>
-    </section>
+      <section>
+        <div class="tools">
+          <h2>Tài khoản</h2>
+          <div class="filters">
+          <input type="search" id="q" placeholder="Tìm theo tên" aria-label="Tìm tài khoản theo tên" autocomplete="off" spellcheck="false">
+          <select id="sort" class="phone-only" aria-label="Sắp xếp">
+            <option value="last">Mới hoạt động nhất</option>
+            <option value="joined">Mới tham gia nhất</option>
+            <option value="posts">Nhiều bài nhất</option>
+            <option value="messages">Nhiều tin nhất</option>
+            <option value="friends">Nhiều bạn nhất</option>
+            <option value="name">Tên A–Z</option>
+          </select>
+          <select id="group" aria-label="Lọc theo nhóm">
+            <option value="">Tất cả nhóm</option>
+            <option>Người dùng</option>
+            <option>Của bạn</option>
+            <option>Thử nghiệm</option>
+            <option>Có thể là thử</option>
+          </select>
+          </div>
+        </div>
+        <p class="error" id="accounts-error" role="alert" hidden></p>
+        <p class="small fresh flush" id="accounts-done" role="status" hidden></p>
+        <div class="card mlist" id="accounts-m"></div>
+        <div class="card scroll tablewrap">
+          <table>
+            <thead id="accounts-head"><tr><th data-sort="name">Tài khoản</th><th data-sort="group">Nhóm</th><th data-sort="version">Phiên bản</th><th data-sort="last">Hoạt động gần nhất</th><th data-sort="joined">Tham gia</th><th class="num" data-sort="posts">Bài</th><th class="num" data-sort="messages">Tin đã gửi</th><th class="num" data-sort="friends">Bạn bè</th><th data-sort="platform">Máy</th><th data-sort="country">Nước</th><th data-sort="plus">Plus</th></tr></thead>
+            <tbody id="accounts"></tbody>
+          </table>
+        </div>
+        <p class="muted small flush" id="accounts-count"></p>
+      </section>
+    </div>
+    <div class="panel stack28" id="p-tang-truong" hidden>
+      <section id="campaign" hidden>
+        <h2>Chiến dịch Giáng sinh</h2>
+        <p class="small flush" id="campaign-line">—</p>
+        <div class="tiles tiles3">
+          <div class="card tile"><span class="label">Vào qua link mời</span><span class="big" id="k-joined">—</span><span class="sub">từ 15/12 đến hết 31/12</span></div>
+          <div class="card tile"><span class="label">Đủ điều kiện</span><span class="big" id="k-eligible">—</span><span class="sub">đã đăng ảnh sau khi vào</span></div>
+          <div class="card tile"><span class="label">Đã nhận Plus</span><span class="big" id="k-paid">—</span><span class="sub">người, từ <b id="k-pairs">—</b> lời mời</span></div>
+        </div>
+        <div class="card mlist" id="campaign-m"></div>
+        <div class="card scroll tall tablewrap">
+          <table>
+            <thead><tr><th>Người mời</th><th>Người được mời</th><th>Vào lúc</th><th class="num">Ảnh đã đăng</th><th>Plus</th></tr></thead>
+            <tbody id="campaign-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted small flush">Theo đúng luật của chiến dịch: tài khoản vào qua link mời của một người bạn từ 15/12 đến hết 31/12 (giờ Việt Nam), đăng ít nhất một ảnh sau khi vào thì cả hai được 1 tháng Plus. Việc trả thưởng chạy mỗi tối 20:30 đến 03/01. Không tính tuantest và linhtest.</p>
+      </section>
 
-    <section>
-      <h2>Thông báo 7 ngày qua</h2>
-      <p class="small flush" id="push-line">—</p>
-      <div class="card mlist" id="missed-m"></div>
-      <div class="card scroll tablewrap">
-        <table>
-          <thead><tr><th>Không nhận được</th><th class="num">Số thông báo</th><th>Lần cuối</th><th>Hiện tại</th></tr></thead>
-          <tbody id="missed"></tbody>
-        </table>
-      </div>
-    </section>
+      <section>
+        <h2>Người mới có ở lại không</h2>
+        <div class="card funnel" id="funnel"></div>
+        <div class="card mlist" id="cohorts-m"></div>
+        <div class="card scroll tall tablewrap">
+          <table>
+            <thead><tr><th>Đăng ký trong tuần</th><th class="num">Người mới</th><th class="num">Có bạn</th><th class="num">Đăng ảnh</th><th class="num">Sau 1 tuần</th><th class="num">Sau 2 tuần</th><th class="num">Sau 4 tuần</th></tr></thead>
+            <tbody id="cohorts"></tbody>
+          </table>
+        </div>
+        <p class="muted small flush">Chỉ tính nhóm "Người dùng": không gồm tài khoản của bạn và tài khoản thử. "Sau 1 tuần" là có hoạt động (đăng ảnh, nhắn tin hoặc xem ảnh của bạn bè) trong ngày thứ 8 đến 14 kể từ khi đăng ký, "sau 2 tuần" là ngày 15 đến 21, "sau 4 tuần" là ngày 29 đến 35. Mỗi ô chỉ tính những người đã qua hết tuần đó. Widget không biết được theo tài khoản (app đếm ẩn danh), nên bước đó tính theo máy.</p>
+      </section>
+    </div>
+    <div class="panel stack28" id="p-he-thong" hidden>
+      <section>
+        <h2>Tình trạng máy chủ</h2>
+        <p class="small flush" id="server-line">—</p>
+        <div class="card mlist" id="jobs-m"></div>
+        <div class="card scroll tablewrap">
+          <table>
+            <thead><tr><th>Việc tự động</th><th>Lịch chạy</th><th>Lần gần nhất</th><th class="num">Lỗi 7 ngày</th><th>Trạng thái</th></tr></thead>
+            <tbody id="jobs"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <section>
-      <h2>Tình trạng máy chủ</h2>
-      <p class="small flush" id="server-line">—</p>
-      <div class="card mlist" id="jobs-m"></div>
-      <div class="card scroll tablewrap">
-        <table>
-          <thead><tr><th>Việc tự động</th><th>Lịch chạy</th><th>Lần gần nhất</th><th class="num">Lỗi 7 ngày</th><th>Trạng thái</th></tr></thead>
-          <tbody id="jobs"></tbody>
-        </table>
-      </div>
-    </section>
+      <section>
+        <h2>Thông báo 7 ngày qua</h2>
+        <p class="small flush" id="push-line">—</p>
+        <div class="card mlist" id="missed-m"></div>
+        <div class="card scroll tablewrap">
+          <table>
+            <thead><tr><th>Không nhận được</th><th class="num">Số thông báo</th><th>Lần cuối</th><th>Hiện tại</th></tr></thead>
+            <tbody id="missed"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <section>
-      <div class="tools">
-        <h2>Lỗi app gửi về</h2>
-        <button type="button" class="mini" id="crashes-all" hidden></button>
-      </div>
-      <p class="muted small flush" id="crashes-note">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng.</p>
-      <div class="card mlist" id="crashes-m"></div>
-      <div class="card scroll tall tablewrap">
-        <table>
-          <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead>
-          <tbody id="crashes"></tbody>
-        </table>
-      </div>
-    </section>
+      <section>
+        <div class="tools">
+          <h2>Lỗi app gửi về</h2>
+          <button type="button" class="mini" id="crashes-all" hidden></button>
+        </div>
+        <p class="muted small flush" id="crashes-note">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng.</p>
+        <div class="card mlist" id="crashes-m"></div>
+        <div class="card scroll tall tablewrap">
+          <table>
+            <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead>
+            <tbody id="crashes"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <details>
-      <summary>Cách tính các con số</summary>
-      <ul>
-        <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
-        <li>Widget là số máy (không phải tài khoản, gồm cả máy thử) đã mở app trong một ngày đã qua và thấy widget Nook đang đặt trên máy, chỉ tính máy chạy bản 1.1.4 trở lên. Không có tên ai trong số này.</li>
-        <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
-        <li>Tin đã gửi là số tin người đó tự viết, trong chat riêng và trong nhóm, kể cả sticker và ảnh gửi trong chat; không tính tin nhận được, thả cảm xúc, hay dòng của nhóm như "Minh đã thêm Lan". Bài và tin đã gửi tính từ lúc tham gia; dòng nhỏ bên dưới (trên điện thoại là dòng "7 ngày qua") là phần trong 7 ngày gần nhất.</li>
-        <li>Phiên bản là bản app ở lần gần nhất máy báo về. Từ 1.1.3 app tự gửi số phiên bản nên hiện đúng từng bản; bản cũ hơn thì suy ra từ những gì app nói mình hỗ trợ: 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất (bản App Store đang bán) hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
-        <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
-        <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
-        <li>Báo cáo chỉ hiện ai báo ai và vì sao; ảnh chỉ hiện khi bấm "Xem", và bị làm mờ nếu lý do là ảnh nhạy cảm hay bạo lực. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được. "Gỡ bài này" xoá bài với mọi người và không lấy lại được. "Khoá tài khoản" đăng xuất người đó trên mọi máy, không cho đăng nhập lại và ngừng gửi thông báo cho họ, cho tới khi bấm "Mở khoá"; ảnh của họ vẫn còn. Không ai được báo về những việc này. Tin nhắn trong nhóm là riêng tư nên không xem được ở đây. Có báo cáo mới thì app Nook của bạn nhận thông báo, nhiều nhất một lần mỗi 10 phút, ban đêm không kêu.</li>
-        <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
-        <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
-        <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
-      </ul>
-    </details>
+      <details>
+        <summary>Cách tính các con số</summary>
+        <ul>
+          <li>Người dùng thật là nhóm "Người dùng" cộng với tài khoản của bạn. "Thử nghiệm" là hai tài khoản từ lúc làm app (linhtest là tài khoản demo cho người duyệt). "Có thể là thử" là đoán từ tên và việc không có bạn bè, chưa chắc chắn.</li>
+          <li>Widget là số máy (không phải tài khoản, gồm cả máy thử) đã mở app trong một ngày đã qua và thấy widget Nook đang đặt trên máy, chỉ tính máy chạy bản 1.1.4 trở lên. Không có tên ai trong số này.</li>
+          <li>Hoạt động gần nhất là lần cuối người đó đăng ảnh, nhắn tin, xem ảnh của bạn bè, mở app có thông báo hoặc đăng nhập.</li>
+          <li>Tin đã gửi là số tin người đó tự viết, trong chat riêng và trong nhóm, kể cả sticker và ảnh gửi trong chat; không tính tin nhận được, thả cảm xúc, hay dòng của nhóm như "Minh đã thêm Lan". Bài và tin đã gửi tính từ lúc tham gia; dòng nhỏ bên dưới (trên điện thoại là dòng "7 ngày qua") là phần trong 7 ngày gần nhất.</li>
+          <li>Phiên bản là bản app ở lần gần nhất máy báo về. Từ 1.1.3 app tự gửi số phiên bản nên hiện đúng từng bản; bản cũ hơn thì suy ra từ những gì app nói mình hỗ trợ: 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất (bản App Store đang bán) hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
+          <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
+          <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
+          <li>Báo cáo chỉ hiện ai báo ai và vì sao; ảnh chỉ hiện khi bấm "Xem", và bị làm mờ nếu lý do là ảnh nhạy cảm hay bạo lực. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được. "Gỡ bài này" xoá bài với mọi người và không lấy lại được. "Khoá tài khoản" đăng xuất người đó trên mọi máy, không cho đăng nhập lại và ngừng gửi thông báo cho họ, cho tới khi bấm "Mở khoá"; ảnh của họ vẫn còn. Không ai được báo về những việc này. Tin nhắn trong nhóm là riêng tư nên không xem được ở đây. Có báo cáo mới thì app Nook của bạn nhận thông báo, nhiều nhất một lần mỗi 10 phút, ban đêm không kêu.</li>
+          <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
+          <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
+          <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
+        </ul>
+      </details>
+    </div>
   </main>
 </div>
 
-<script src="admin.js?v=4eef4a5f70"></script>
+<script src="admin.js?v=a5021dc734"></script>
 </body>
 </html>
