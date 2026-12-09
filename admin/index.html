@@ -107,6 +107,32 @@
   button.linkish { border: 0; background: none; padding: 4px 0; color: var(--accent); justify-self: center; }
   a { color: var(--accent); }
   .error { color: var(--bad); font-size: 13px; margin: 0; }
+  .chip.off { color: var(--bad); border-color: var(--bad); }
+  button.danger { color: var(--bad); border-color: var(--bad); }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .mcard .acts { justify-content: flex-start; margin-top: 4px; }
+  td .acts { flex-wrap: nowrap; }
+  .offrow { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  #reports .msg { min-width: 160px; }
+  #reports td:nth-child(2), #reports td:nth-child(3) { min-width: 110px; }
+  .done { font-size: 12px; color: var(--muted); white-space: nowrap; margin-top: 4px; }
+  .said { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* A report, looked at: what it is about, and what can be done. */
+  dialog.sheet { border: 1px solid var(--line); border-radius: 16px; padding: 0; background: var(--card); color: var(--text);
+    width: min(580px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
+  dialog.sheet::backdrop { background: rgba(7, 10, 15, .6); }
+  .sheet-body { padding: 18px; display: grid; gap: 14px; }
+  .sheet-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+  .sheet-head p { margin: 2px 0 0; }
+  #sheet-content { display: grid; gap: 12px; min-width: 0; }
+  .media { position: relative; justify-self: center; max-width: 100%; border-radius: 12px; overflow: hidden; background: #000; line-height: 0; }
+  .media img, .media video { display: block; max-width: 100%; max-height: 56vh; margin: 0 auto; }
+  .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .thumbs img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: var(--line); display: block; clip-path: inset(0 round 6px); }
+  .veiled .media img, .veiled .media video, .veiled .thumbs img { filter: blur(26px); pointer-events: none; }
+  .veil { display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
   .loading { padding: 40px 0; text-align: center; color: var(--muted); }
 
   /* On a phone the two tables are lists of cards, one per row. */
@@ -145,6 +171,8 @@
     .tablewrap { display: none; }
     .mlist { display: block; }
     .scroll.tall { max-height: none; }
+    .sheet-body { padding: 14px; }
+    .thumbs { grid-template-columns: repeat(3, 1fr); }
   }
   [hidden] { display: none !important; }
 </style>
@@ -186,6 +214,19 @@
 
   <p class="loading" id="loading" hidden>Đang tải số liệu…</p>
 
+  <!-- One report, opened on purpose: nothing reported is shown before. -->
+  <dialog class="sheet" id="report-sheet" aria-labelledby="sheet-title">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div><h2 id="sheet-title"></h2><p class="muted small" id="sheet-sub"></p></div>
+        <button type="button" class="mini" id="sheet-close">Đóng</button>
+      </div>
+      <div id="sheet-content"></div>
+      <p class="error" id="sheet-error" role="alert" hidden></p>
+      <div class="acts" id="sheet-actions" style="justify-content:flex-start"></div>
+    </div>
+  </dialog>
+
   <main id="main" hidden style="display:grid; gap:28px">
     <header>
       <div class="top">
@@ -218,6 +259,7 @@
     <section>
       <h2>Báo cáo vi phạm</h2>
       <p class="error" id="reports-error" role="alert" hidden></p>
+      <p class="small fresh" id="reports-done" role="status" style="margin:0" hidden></p>
       <div class="card mlist" id="reports-m"></div>
       <div class="card scroll tall tablewrap">
         <table>
@@ -250,6 +292,8 @@
           <option>Có thể là thử</option>
         </select>
       </div>
+      <p class="error" id="accounts-error" role="alert" hidden></p>
+      <p class="small fresh" id="accounts-done" role="status" style="margin:0" hidden></p>
       <div class="card mlist" id="accounts-m"></div>
       <div class="card scroll tablewrap">
         <table>
@@ -306,7 +350,7 @@
         <li>Phiên bản là bản app ở lần gần nhất máy báo về. Từ 1.1.3 app tự gửi số phiên bản nên hiện đúng từng bản; bản cũ hơn thì suy ra từ những gì app nói mình hỗ trợ: 1.1 và 1.1.1 báo giống nhau nên hiện chung là "1.1 – 1.1.1"; "1.1 trở lên" là chỉ biết từ 1.1 trở lên; "≤ 1.0.8" là 1.0.8 trở xuống; dấu gạch là chưa biết. Bản mới nhất (bản App Store đang bán) hiện màu xanh. Ai cập nhật mà chưa mở lại app thì vẫn hiện bản cũ.</li>
         <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
         <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
-        <li>Báo cáo chỉ hiện ai báo ai và vì sao, không hiện ảnh. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được.</li>
+        <li>Báo cáo chỉ hiện ai báo ai và vì sao; ảnh chỉ hiện khi bấm "Xem", và bị làm mờ nếu lý do là ảnh nhạy cảm hay bạo lực. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được. "Gỡ bài này" xoá bài với mọi người và không lấy lại được. "Khoá tài khoản" đăng xuất người đó trên mọi máy, không cho đăng nhập lại và ngừng gửi thông báo cho họ, cho tới khi bấm "Mở khoá"; ảnh của họ vẫn còn. Không ai được báo về những việc này. Tin nhắn trong nhóm là riêng tư nên không xem được ở đây. Có báo cáo mới thì app Nook của bạn nhận thông báo, nhiều nhất một lần mỗi 10 phút, ban đêm không kêu.</li>
         <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
         <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
         <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
@@ -694,6 +738,37 @@
     list.append(Object.assign(div('mcard mmeta'), { textContent: text }));
   }
 
+  const ACTIONS = { remove_post: 'Đã gỡ bài', suspend: 'Đã khoá tài khoản', unsuspend: 'Đã mở khoá' };
+  // Blurred until asked: what these are about is not for a glance.
+  const VEILED = new Set(['nudity', 'violence']);
+
+  // A group's report names the group; a photo's, its author.
+  const aboutOf = (r) => (r.is_group
+    ? 'Nhóm “' + (r.group_name || 'không rõ tên') + '”'
+    : (r.reported || 'Không rõ') + (r.post_gone ? '' : ' (một bài đăng)'));
+
+  const actionWords = (a) => (ACTIONS[a.action] || a.action) + ' ' + vnStamp(a.at);
+
+  function stateOf(r, withActions = true) {
+    const box = div('');
+    box.append(r.reviewed_at ? chip('Đã xem', '') : chip('Chờ xem', 'new'));
+    if (r.reported_suspended) box.append(' ', chip('Đã khoá', 'off'));
+    if (withActions) (r.actions || []).forEach((a) => box.append(Object.assign(div('done'), { textContent: actionWords(a) })));
+    return box;
+  }
+
+  function reportButtons(r) {
+    const box = div('acts');
+    const look = document.createElement('button');
+    look.type = 'button';
+    look.className = 'mini primary';
+    look.textContent = 'Xem';
+    look.setAttribute('aria-label', 'Xem nội dung bị báo cáo');
+    look.addEventListener('click', () => openReport(r));
+    box.append(look, reviewButton(r));
+    return box;
+  }
+
   function renderReports() {
     const body = $('reports'), list = $('reports-m');
     body.replaceChildren();
@@ -701,32 +776,214 @@
     const rows = data.reports || [];
     if (!rows.length) return emptyRow(body, list, 'Chưa có báo cáo nào.', 7);
     rows.forEach((r) => {
-      const state = () => (r.reviewed_at ? chip('Đã xem', '') : chip('Chờ xem', 'new'));
       const reason = REASONS[r.reason] || r.reason;
-      const about = (r.reported || 'Không rõ') + (r.post_gone ? '' : ' (một bài đăng)');
+      const about = aboutOf(r);
       const day = dayLabel(vnDay(r.created_at));
       const tr = document.createElement('tr');
-      cell(tr, state());
+      cell(tr, stateOf(r));
       cell(tr, reason);
       cell(tr, about);
       cell(tr, r.reporter || 'Không rõ');
       cell(tr, day);
       cell(tr, r.note || '—', 'msg');
-      cell(tr, reviewButton(r), 'num');
+      cell(tr, reportButtons(r), 'num');
       body.append(tr);
       const card = div('mcard');
       const head = div('mrow');
-      head.append(span(reason, 'mname'), state());
+      head.append(span(reason, 'mname'), stateOf(r, false));
       const meta = div('mmeta');
       meta.textContent = about + ' · do ' + (r.reporter || 'không rõ') + ' báo · ' + day;
       card.append(head, meta);
+      if ((r.actions || []).length) card.append(Object.assign(div('mmeta'), { textContent: r.actions.map(actionWords).join(' · ') }));
       if (r.note) card.append(Object.assign(div('mkind'), { textContent: r.note }));
-      const act = div('');
-      act.append(reviewButton(r));
-      card.append(act);
+      card.append(reportButtons(r));
       list.append(card);
     });
   }
+
+  // The report open in the sheet, so a late answer for another is dropped.
+  let opened = null;
+  const sheetError = (text) => { $('sheet-error').textContent = text; $('sheet-error').hidden = !text; };
+  // What was just done, said for a few seconds.
+  let doneTimer = 0;
+  const done = (id, text) => {
+    ['reports-done', 'accounts-done'].forEach((x) => { $(x).hidden = true; });
+    $(id).textContent = text;
+    $(id).hidden = !text;
+    clearTimeout(doneTimer);
+    doneTimer = setTimeout(() => { $(id).hidden = true; }, 8000);
+  };
+
+  async function openReport(r) {
+    opened = r;
+    $('sheet-title').textContent = REASONS[r.reason] || r.reason;
+    $('sheet-sub').textContent = aboutOf(r) + ' · do ' + (r.reporter || 'không rõ') + ' báo · ' + dayLabel(vnDay(r.created_at));
+    $('sheet-content').replaceChildren(Object.assign(div('muted small'), { textContent: 'Đang tải…' }));
+    $('sheet-actions').replaceChildren();
+    sheetError('');
+    if (!$('report-sheet').open) $('report-sheet').showModal();
+    try {
+      const res = await signedCall('/reports/content', { method: 'POST', body: JSON.stringify({ id: r.id }) });
+      if (opened !== r) return;
+      if (!res) { $('report-sheet').close(); return; }
+      if (!res.ok) { $('sheet-content').replaceChildren(); sheetError(message(res.body)); return; }
+      drawReport(r, res.body);
+    } catch {
+      if (opened !== r) return;
+      $('sheet-content').replaceChildren();
+      sheetError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    }
+  }
+
+  function drawReport(r, c) {
+    const box = $('sheet-content');
+    box.replaceChildren();
+    box.classList.toggle('veiled', VEILED.has(r.reason) && !!(c.post || (c.person && c.person.recent.length)));
+    if (box.classList.contains('veiled')) {
+      const veil = div('veil');
+      const show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'mini';
+      show.textContent = 'Hiện';
+      show.addEventListener('click', () => { box.classList.remove('veiled'); veil.remove(); });
+      veil.append(span('Có thể là nội dung nhạy cảm nên đang làm mờ.'), show);
+      box.append(veil);
+    }
+    if (r.note) box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Người báo cáo ghi: “' + r.note + '”' }));
+
+    if (c.post) {
+      const media = div('media');
+      if (c.post.kind === 'video') {
+        const v = document.createElement('video');
+        v.controls = true;
+        v.playsInline = true;
+        v.preload = 'metadata';
+        if (c.post.posterUrl) v.poster = c.post.posterUrl;
+        if (c.post.url) v.src = c.post.url;
+        media.append(v);
+      } else if (c.post.url) {
+        const img = document.createElement('img');
+        img.alt = 'Ảnh bị báo cáo';
+        img.src = c.post.url;
+        media.append(img);
+      }
+      if (c.post.url) box.append(media);
+      else box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Không lấy được tệp của bài này.' }));
+      const line = [(c.post.kind === 'video' ? 'Video' : 'Ảnh') + ' đăng ' + vnStamp(c.post.createdAt)];
+      if (c.post.caption) line.push('chú thích “' + c.post.caption + '”');
+      box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: line.join(', ') }));
+    } else if ((r.actions || []).some((a) => a.action === 'remove_post')) {
+      box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Bài này đã được gỡ.' }));
+    } else if (!r.is_group && r.post_gone && !r.reported_id) {
+      box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Bài hoặc tài khoản này không còn nữa.' }));
+    }
+
+    if (c.person) {
+      const p = c.person;
+      const who = div('user');
+      const names = div('');
+      names.append(span(p.username, 'mname'));
+      if (p.suspended) names.append(' ', chip('Đã khoá', 'off'));
+      const sub = document.createElement('small');
+      sub.textContent = [p.displayName && p.displayName !== p.username ? p.displayName : '', 'tham gia ' + dayLabel(vnDay(p.joinedAt)), fmt(p.posts) + ' bài'].filter(Boolean).join(' · ');
+      names.append(sub);
+      who.append(avatar({ avatar: p.avatar, username: p.username, display_name: p.displayName }), names);
+      box.append(who);
+      // Someone reported, not a photo: what they post is what can be seen.
+      if (!c.post && p.recent.length) {
+        const grid = div('thumbs');
+        p.recent.forEach((t) => {
+          const img = document.createElement('img');
+          img.alt = (t.kind === 'video' ? 'Video' : 'Ảnh') + ' đăng ' + vnStamp(t.createdAt);
+          img.loading = 'lazy';
+          if (t.url) img.src = t.url;
+          grid.append(img);
+        });
+        box.append(Object.assign(document.createElement('h3'), { textContent: 'Bài gần đây' }), grid);
+      }
+    }
+
+    if (c.group) {
+      box.append(Object.assign(document.createElement('p'), {
+        className: 'said',
+        textContent: 'Nhóm “' + (c.group.name || 'không rõ tên') + '”' + (c.group.gone ? ', đã giải tán.' : ', ' + fmt(c.group.members) + ' người.') +
+          ' Tin nhắn trong nhóm là riêng tư nên không xem được ở đây.',
+      }));
+    }
+    drawSheetActions(r, c);
+  }
+
+  function drawSheetActions(r, c) {
+    const box = $('sheet-actions');
+    box.replaceChildren();
+    const button = (text, cls, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = text;
+      b.addEventListener('click', async () => {
+        sheetError('');
+        box.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+        try { await run(); } finally { box.querySelectorAll('button').forEach((x) => { x.disabled = false; }); }
+      });
+      box.append(b);
+    };
+    if (c.post) button('Gỡ bài này', 'danger', () => removePost(r));
+    if (c.person) {
+      const p = c.person;
+      button(p.suspended ? 'Mở khoá tài khoản' : 'Khoá tài khoản', p.suspended ? '' : 'danger', async () => {
+        const ok = await setSuspended(p, !p.suspended, r.id, sheetError);
+        if (ok) { $('report-sheet').close(); await load(); }
+      });
+    }
+    button(r.reviewed_at ? 'Bỏ đánh dấu' : 'Đánh dấu đã xem', '', async () => {
+      const ok = await markReviewed(r, sheetError);
+      if (ok) drawSheetActions(r, c);
+    });
+  }
+
+  async function removePost(r) {
+    if (!confirm('Gỡ bài này?\n\nBài bị xoá với mọi người, cả người đăng, và không lấy lại được. Không ai được báo.')) return;
+    try {
+      const res = await signedCall('/reports/remove-post', { method: 'POST', body: JSON.stringify({ id: r.id }) });
+      if (!res) { $('report-sheet').close(); return; }
+      if (!res.ok) {
+        sheetError(message(res.body));
+        if (res.status === 409) await load();
+        return;
+      }
+      $('report-sheet').close();
+      done('reports-done', 'Đã gỡ bài. Các báo cáo về bài này được đánh dấu đã xem.');
+      await load();
+    } catch {
+      sheetError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    }
+  }
+
+  // Keeps someone out, or lets them back in; true once the server has.
+  async function setSuspended(person, on, reportId, onError, doneId = 'reports-done') {
+    const name = person.username || 'này';
+    const ask = on
+      ? 'Khoá tài khoản ' + name + '?\n\nHọ bị đăng xuất trên mọi máy ngay, không đăng nhập lại được và không nhận thông báo nữa. Ảnh của họ vẫn còn: bài nào cần gỡ thì gỡ riêng. Không ai được báo.'
+      : 'Mở khoá tài khoản ' + name + '?\n\nHọ đăng nhập lại được như trước.';
+    if (!confirm(ask)) return false;
+    try {
+      const res = await signedCall('/accounts/suspend', { method: 'POST', body: JSON.stringify({ userId: person.id, suspended: on, reportId: reportId || null }) });
+      if (!res) { if ($('report-sheet').open) $('report-sheet').close(); return false; }
+      if (!res.ok) { onError(message(res.body)); return false; }
+      done(doneId, on ? 'Đã khoá tài khoản ' + name + '.' : 'Đã mở khoá tài khoản ' + name + '.');
+      return true;
+    } catch {
+      onError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      return false;
+    }
+  }
+
+  $('sheet-close').addEventListener('click', () => $('report-sheet').close());
+  // A tap on the dimmed page closes it too.
+  $('report-sheet').addEventListener('click', (e) => { if (e.target === $('report-sheet')) $('report-sheet').close(); });
+  // Closed: the video stops and its signed links go with it.
+  $('report-sheet').addEventListener('close', () => { opened = null; $('sheet-content').replaceChildren(); $('sheet-actions').replaceChildren(); });
 
   function reviewButton(r) {
     const b = document.createElement('button');
@@ -741,18 +998,23 @@
     const error = (text) => { $('reports-error').textContent = text; $('reports-error').hidden = !text; };
     error('');
     button.disabled = true;
+    try { await markReviewed(r, error); } finally { button.disabled = false; }
+  }
+
+  // Marks a report looked at, or not; true once the server has.
+  async function markReviewed(r, onError) {
     try {
       const res = await signedCall('/reports/review', { method: 'POST', body: JSON.stringify({ id: r.id, reviewed: !r.reviewed_at }) });
-      if (!res) return;
-      if (!res.ok) { error(message(res.body)); return; }
+      if (!res) { if ($('report-sheet').open) $('report-sheet').close(); return false; }
+      if (!res.ok) { onError(message(res.body)); return false; }
       const was = !!r.reviewed_at;
       r.reviewed_at = res.body.reviewedAt;
       if (data && was !== !!r.reviewed_at) data.reportsWaiting = Math.max(0, (data.reportsWaiting || 0) + (was ? 1 : -1));
       if (data) render();
+      return true;
     } catch {
-      error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
-    } finally {
-      button.disabled = false;
+      onError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      return false;
     }
   }
 
@@ -937,6 +1199,11 @@
       const names = div('');
       names.append(a.username);
       if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; names.append(n); }
+      if (a.suspended_until) {
+        const off = div('offrow');
+        off.append(chip('Đã khoá', 'off'), unsuspendButton(a));
+        names.append(off);
+      }
       who.append(avatar(a), names);
       cell(tr, who);
       cell(tr, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
@@ -986,6 +1253,11 @@
       const week = div('mmeta');
       week.textContent = '7 ngày qua: ' + fmt(a.posts_7d) + ' bài, ' + fmt(a.messages_7d) + ' tin';
       card.append(head, when, stats, week);
+      if (a.suspended_until) {
+        const off = div('offrow');
+        off.append(chip('Đã khoá', 'off'), unsuspendButton(a));
+        card.append(off);
+      }
       if (!a.platform) {
         const noPush = div('mmeta');
         noPush.append(span('Không nhận thông báo', 'warn'));
@@ -995,6 +1267,22 @@
     }));
     if (!rows.length) list.append(Object.assign(div('mcard mmeta'), { textContent: 'Không có tài khoản nào trong nhóm này.' }));
     $('accounts-count').textContent = rows.length + ' tài khoản' + (g ? ' trong nhóm ' + g : '') + ', mới hoạt động nhất ở trên.';
+  }
+
+  function unsuspendButton(a) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini';
+    b.textContent = 'Mở khoá';
+    b.addEventListener('click', async () => {
+      const error = (text) => { $('accounts-error').textContent = text; $('accounts-error').hidden = !text; };
+      error('');
+      b.disabled = true;
+      try {
+        if (await setSuspended({ id: a.id, username: a.username }, false, null, error, 'accounts-done')) await load();
+      } finally { b.disabled = false; }
+    });
+    return b;
   }
 
   function renderCrashes() {
