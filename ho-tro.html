@@ -57,12 +57,15 @@ footer { margin-top:56px; color:var(--muted); font-size:14px; }
 
 <h2>Câu hỏi thường gặp</h2>
 <h3>Ảnh của tôi ai xem được?</h3>
-<p>Chỉ những người bạn đã thêm vào danh sách bạn bè. Nook không có bảng tin công khai.</p>
+<p>Chỉ bạn bè của bạn, hoặc chỉ những người bạn chọn lúc gửi (vài người, hay một góc). Nook không có bảng tin công khai.
+Khi đồng ý lời mời kết bạn, bạn có thể được hỏi người đó được xem cả ảnh cũ hay chỉ ảnh từ giờ.
+Ảnh gửi trong một nhóm chat thì mọi người trong nhóm đều thấy, kể cả người chưa là bạn bè của bạn.</p>
 <h3>Widget không cập nhật ảnh mới?</h3>
-<p>Mở Nook một lần để widget đồng bộ, và kiểm tra rằng Nook được phép làm mới trong nền
-(Cài đặt → Nook → Làm mới ứng dụng trong nền).</p>
+<p>Mở Nook một lần là widget cập nhật ngay. Trên iPhone, kiểm tra Nook được phép làm mới trong nền
+(Cài đặt → Nook → Làm mới ứng dụng trong nền). iPhone cũng tự giới hạn số lần một widget được vẽ lại mỗi ngày,
+nhất là widget ít được nhìn tới, nên đôi khi phải mở app thì widget mới đổi.</p>
 <h3>Làm sao chặn hoặc báo cáo một người?</h3>
-<p>Trong Bảng tin, chạm dấu “…” trên ảnh của họ rồi chọn <strong>Báo cáo bài này</strong> hoặc <strong>Chặn</strong>. Trong màn Bạn bè, chạm “…” cạnh tên họ để chặn hoặc huỷ kết bạn.</p>
+<p>Trong Bảng tin, chạm dấu “…” trên ảnh của họ rồi chọn <strong>Báo cáo bài này</strong> hoặc <strong>Chặn</strong>. Trong màn Bạn bè, chạm “…” cạnh tên họ để chặn hoặc huỷ kết bạn. Với một nhóm chat, mở thông tin nhóm rồi chọn <strong>Báo cáo nhóm</strong>.</p>
 <h3>Nook Gold đâu rồi?</h3>
 <p>Gold đổi tên thành <strong>Nook Plus</strong> từ bản 1.0.2, quyền lợi giữ nguyên và giá giảm còn 39.000đ/tháng hoặc 299.000đ/năm. Ai đang có Gold tự động là Plus, không phải làm gì; giá mới áp dụng từ kỳ gia hạn tiếp theo.</p>
 <h3>Huỷ Nook Plus thế nào?</h3>
@@ -71,17 +74,17 @@ footer { margin-top:56px; color:var(--muted); font-size:14px; }
 <p>Không. Đăng nhập lại và bấm “Khôi phục giao dịch” trong màn Nook Plus.</p>
 <h3>Chú thích Vị trí và Thời tiết dùng vị trí của tôi ra sao?</h3>
 <p>Chỉ khi bạn chọn một trong hai chip đó lúc đăng ảnh, ứng dụng mới hỏi quyền vị trí và lấy toạ độ một lần để đổi thành tên khu vực (ví dụ “Quận 1, Hồ Chí Minh”) hoặc nhiệt độ. Trên ảnh chỉ ghi dòng chữ đó; <strong>toạ độ không được lưu</strong> và không gửi cho bạn bè.</p>
-<h3>Chế độ cặp đôi là gì?</h3>
-<p>Bạn chọn một người trong danh sách bạn bè và ngày kỷ niệm. Nook đếm số ngày bên nhau, nhắc các mốc, hiện lại ảnh cùng ngày các năm trước và đưa ảnh mới nhất của hai người lên widget. Bật hoặc tắt trong màn <strong>Hoạt động</strong>; chỉ hai bạn nhìn thấy phần này.</p>
+<h3>Người ấy là gì?</h3>
+<p>Trong Hồ sơ (chạm ảnh đại diện ở góc trên bên trái màn camera), thẻ <strong>Người ấy</strong> cho bạn chọn một người trong danh sách bạn bè và ngày bắt đầu. Người được chọn sẽ nhận thông báo và có thể chọn lại bạn. Khi hai người đã chọn nhau, Nook đếm số ngày bên nhau, nhắc các mốc và ngày kỷ niệm, nhớ lại ảnh “1 năm trước hôm nay”, và có thêm Lời nhắn, Nhớ bạn, album chung và widget của hai người. Một trong hai bỏ chọn thì cả hai cùng dừng. Bạn bè khác không thấy phần này.</p>
 <h3>Ảnh của tôi lưu ở đâu?</h3>
-<p>Ảnh, video và ghi âm nằm trong kho lưu trữ riêng tư trên Cloudflare R2; hồ sơ, bạn bè và tin nhắn nằm trên Supabase. Không có đường dẫn công khai: mỗi lần xem ứng dụng nhận một đường dẫn có chữ ký, hết hạn sau một giờ.</p>
+<p>Ảnh và video nằm trong kho lưu trữ riêng tư trên Cloudflare R2; hồ sơ, bạn bè và tin nhắn nằm trên Supabase. Không có đường dẫn công khai: ứng dụng chỉ mở được ảnh qua đường dẫn có chữ ký do máy chủ cấp, hết hạn sau một đến hai giờ.</p>
 <h3>Ai biết tôi đã xem ảnh của họ?</h3>
-<p>Chỉ người đăng ảnh đó. Khi bạn mở một tấm ảnh và để trên màn hình khoảng một giây, người đăng sẽ thấy tên bạn trong danh sách đã xem dưới ảnh của họ, kèm emoji nếu bạn có thả cảm xúc. Lướt nhanh qua thì không tính. Bạn bè khác của họ không thấy danh sách này, và bạn cũng không xem được ai đã xem ảnh của người khác. Chỉ ghi lần xem đầu tiên, không đếm số lần bạn xem lại.</p>
+<p>Chỉ người đăng ảnh đó. Khi bạn mở một tấm ảnh và để trên màn hình khoảng một giây, lần xem được ghi lại; lướt nhanh qua thì không tính, và chỉ ghi lần xem đầu tiên. Người đăng luôn thấy có bao nhiêu người đã xem và tên những ai thả cảm xúc. Tên của người chỉ xem mà không thả cảm xúc chỉ hiện nếu người đăng có Nook Plus. Bạn bè khác của họ không thấy danh sách này, và bạn cũng không xem được ai đã xem ảnh của người khác.</p>
 <h3>Ai đã thả cảm xúc lên ảnh của tôi?</h3>
-<p>Chạm vào dòng “N người đã xem” ngay dưới ảnh của bạn. Danh sách hiện từng người theo thứ tự xem gần nhất trước, ai có thả cảm xúc thì emoji nằm cạnh tên.</p>
+<p>Chạm vào dòng “N người đã xem” ngay dưới ảnh của bạn. Danh sách hiện những ai đã thả cảm xúc, emoji nằm cạnh tên. Với Nook Plus, danh sách có thêm tên cả những người chỉ xem.</p>
 <h3>Xoá tài khoản thế nào?</h3>
-<p>Chạm vào ảnh đại diện ở góc trên bên trái màn camera → <strong>Xoá tài khoản</strong>. Ảnh, bạn bè và
-hồ sơ của bạn bị xoá ngay và không khôi phục được. Nếu bạn đang có Plus, hãy huỷ gói trong Cài đặt của Apple hoặc trong Google Play trước.</p>
+<p>Chạm vào ảnh đại diện ở góc trên bên trái màn camera → <strong>Xoá tài khoản</strong>, rồi nhập XOA để xác nhận. Hồ sơ, ảnh, video, tin nhắn,
+bạn bè và chỗ của bạn trong các nhóm chat bị xoá ngay và không khôi phục được. Nếu bạn đang có Plus, hãy huỷ gói trong Cài đặt của Apple hoặc trong Google Play trước.</p>
 <h3>Quên mật khẩu?</h3>
 <p>Chọn “Quên mật khẩu?” ở màn đăng nhập. Tính năng này chỉ hoạt động nếu bạn đã thêm email khôi phục.
 Nếu chưa, gửi email cho chúng tôi từ địa chỉ bạn dùng để liên lạc.</p>
