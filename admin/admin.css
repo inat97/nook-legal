@@ -175,6 +175,11 @@
   .tabs::-webkit-scrollbar { display: none; }
   .tabs a { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; color: var(--muted);
     text-decoration: none; font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  /* While some tabs are out of sight to the right (a phone), the bar fades
+     there, since its scrollbar is hidden. Sticky inside the bar's own scroll. */
+  .tabs::after { content: ''; flex: none; position: sticky; right: 0; width: 40px; margin-left: -40px;
+    background: linear-gradient(to right, transparent, var(--bg) 75%); pointer-events: none; opacity: 0; transition: opacity .15s; }
+  .tabs.more::after { opacity: 1; }
   .tabs a:hover { color: var(--text); }
   .tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
   .tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
@@ -209,6 +214,8 @@
   .mname button.namebtn { font-weight: 600; }
   #features td:first-child { min-width: 200px; }
   #plus-ending-rows td { vertical-align: middle; }
+  .user button.push { margin-left: auto; }
+  .rest-title { color: var(--text); font-weight: 600; }
   .chip.soon { color: var(--accent); border-color: var(--accent); }
 
   /* On a phone the two tables are lists of cards, one per row. */

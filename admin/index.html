@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=5769428869">
+<link rel="stylesheet" href="admin.css?v=62a94eb77a">
 </head>
 <body>
 <div class="wrap">
@@ -255,6 +255,7 @@
       <section>
         <h2>Tình trạng máy chủ</h2>
         <p class="small flush" id="server-line">—</p>
+        <p class="small flush" id="watch-line" hidden></p>
         <div class="card mlist" id="jobs-m"></div>
         <div class="card scroll tablewrap">
           <table>
@@ -302,6 +303,7 @@
           <li>Nước là nơi người đó ở lần gần nhất đăng nhập hoặc mở app, đoán từ địa chỉ IP; máy chủ chỉ giữ mã nước, không giữ địa chỉ IP. Người dùng VPN hiện nước của máy chủ VPN. "Chưa rõ" là người chưa mở app từ khi máy chủ bắt đầu ghi. Dữ liệu IP: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</li>
           <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
           <li>Báo cáo chỉ hiện ai báo ai và vì sao; ảnh chỉ hiện khi bấm "Xem", và bị làm mờ nếu lý do là ảnh nhạy cảm hay bạo lực. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được. "Gỡ bài này" xoá bài với mọi người và không lấy lại được. "Khoá tài khoản" đăng xuất người đó trên mọi máy, không cho đăng nhập lại và ngừng gửi thông báo cho họ, cho tới khi bấm "Mở khoá"; ảnh của họ vẫn còn. Không ai được báo về những việc này. Tin nhắn trong nhóm là riêng tư nên không xem được ở đây. Có báo cáo mới thì app Nook của bạn nhận thông báo, nhiều nhất một lần mỗi 10 phút, ban đêm không kêu.</li>
+          <li>Canh từ bên ngoài là một việc chạy trên GitHub (kho nook-legal, mục Actions) khoảng 10 phút một lần: hỏi máy chủ có đọc được dữ liệu không, các việc tự động có chạy đúng giờ không, thông báo có kẹt không. Thấy có vấn đề hai lần liền nhau cách một phút thì mở một issue trong nook-legal (GitHub gửi email cho bạn), ổn lại thì tự đóng. Nó vẫn báo được khi chính máy chủ hay việc gửi thông báo đã chết, là lúc điện thoại không nhận được gì. Nếu nó im quá 2 giờ (GitHub tắt lịch của kho công khai sau 60 ngày không có commit), máy chủ đẩy thông báo cho điện thoại; bật lại ở nook-legal → Actions → Canh máy chủ Nook.</li>
           <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
           <li>Plus "Tặng" là gói cấp tay, thưởng mời bạn hoặc quà Lì xì Plus, không qua App Store hay Google Play. "Tặng Plus" trong trang một tài khoản cộng thêm vào gói tặng đang chạy (hoặc tính từ hôm nay), "Dừng Plus" tắt gói tặng ngay; người đang trả tiền qua cửa hàng thì không đụng tới. Mỗi lần đều ghi lại trong lịch sử của tài khoản đó, và không ai được báo.</li>
           <li>Trang một tài khoản (bấm vào tên) không hiện ảnh, tin nhắn hay địa chỉ email của ai: chỉ hiện có email khôi phục hay chưa và đã xác minh bằng mã chưa. Ảnh chỉ xem được qua một báo cáo.</li>
@@ -314,6 +316,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=c0c3e84028"></script>
+<script src="admin.js?v=0305e7842b"></script>
 </body>
 </html>

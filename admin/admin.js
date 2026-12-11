@@ -51,7 +51,7 @@
     tab = name;
     TABS.forEach((t) => { $('p-' + t).hidden = t !== name; });
     document.querySelectorAll('#tabs a').forEach((a) => {
-      if (a.dataset.tab === name) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
     // A new tab starts at its top, under the bar, not wherever the last
@@ -60,8 +60,30 @@
     if (window.scrollY > top) window.scrollTo(0, top);
     // The charts are drawn at their box's size, which a hidden tab has not.
     if (data && name === 'tong-quan') renderCharts();
+    tabInView();
   }
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+  // On a phone the five do not fit: the bar fades on the right while some
+  // are still out of sight, since its scrollbar is hidden, and the tab shown
+  // is scrolled clear of the fade (scrollIntoView ignores scroll-padding).
+  const tabsBar = $('tabs');
+  const FADE = 40;
+  // By the last tab's edge: scrollWidth counts the bar's end padding.
+  const tabsMore = () => {
+    const last = tabsBar.lastElementChild;
+    tabsBar.classList.toggle('more', !!last && last.offsetLeft + last.offsetWidth > tabsBar.scrollLeft + tabsBar.clientWidth + 1);
+  };
+  function tabInView() {
+    const a = tabsBar.querySelector('a[aria-current="page"]');
+    if (!a || !tabsBar.clientWidth) return;
+    const left = a.offsetLeft, right = left + a.offsetWidth;
+    if (right > tabsBar.scrollLeft + tabsBar.clientWidth - FADE) tabsBar.scrollLeft = right - tabsBar.clientWidth + FADE;
+    else if (left < tabsBar.scrollLeft + FADE) tabsBar.scrollLeft = Math.max(0, left - FADE);
+    tabsMore();
+  }
+  tabsBar.addEventListener('scroll', tabsMore, { passive: true });
+  // Also when the bar first gets a size: it has none behind the sign-in.
+  new ResizeObserver(tabInView).observe(tabsBar);
   showTab(location.hash.slice(1));
 
   const message = (body) => (body && body.error && body.error.message) || 'Máy chủ không trả lời. Thử lại sau ít phút.';
@@ -600,6 +622,19 @@
       sub.textContent = [p.displayName && p.displayName !== p.username ? p.displayName : '', 'tham gia ' + dayLabel(vnDay(p.joinedAt)), fmt(p.posts) + ' bài'].filter(Boolean).join(' · ');
       names.append(sub);
       who.append(avatar({ avatar: p.avatar, username: p.username, display_name: p.displayName }), names);
+      if (r.reported_id) {
+        const look = document.createElement('button');
+        look.type = 'button';
+        look.className = 'mini push';
+        look.textContent = 'Xem tài khoản';
+        look.addEventListener('click', () => {
+          const row = (data.view || []).find((a) => a.id === r.reported_id)
+            || { id: r.reported_id, username: p.username, display_name: p.displayName, avatar: p.avatar };
+          $('report-sheet').close();
+          openAccount(row);
+        });
+        who.append(look);
+      }
       box.append(who);
       // Someone reported, not a photo: what they post is what can be seen.
       if (!c.post && p.recent.length) {
@@ -765,6 +800,8 @@
     }
     return note ? plan + ', ' + note : plan;
   }
+  // As the server's health.ts and admin_alerts_due() have it.
+  const WATCH_QUIET = 2 * 3600e3;
   const vnTime = (iso) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
   const vnStamp = (iso) => vnTime(iso) + ' ' + dayLabel(vnDay(iso));
   const jobState = (j) => (!j.active ? ['Đã tắt', 'bad']
@@ -779,6 +816,7 @@
     body.replaceChildren();
     list.replaceChildren();
     if (!h) {
+      $('watch-line').hidden = true;
       set('Chưa đọc được tình trạng máy chủ.', 'care');
       $('server-line').textContent = '—';
       return emptyRow(body, list, 'Chưa đọc được.', 5);
@@ -786,6 +824,18 @@
     const q = h.queue || {}, c = h.calls, jobs = h.jobs || [];
     const wrong = jobs.filter((j) => jobState(j)[1] === 'bad');
     const problems = [];
+    // The watch from outside: undefined from an older server, null before it
+    // first looked; quiet two hours is stopped (the server's alert says so).
+    const w = h.watch, now = new Date(data.generatedAt || Date.now());
+    const quiet = !!w && now - new Date(w.seen_at) > WATCH_QUIET;
+    if (quiet) problems.push('việc canh từ bên ngoài đã ngừng từ ' + vnStamp(w.seen_at));
+    const watchLine = $('watch-line');
+    watchLine.hidden = w === undefined;
+    watchLine.className = 'small flush' + (quiet ? ' bad' : '');
+    watchLine.textContent = w === undefined ? ''
+      : !w ? 'Canh từ bên ngoài (GitHub, khoảng 10 phút một lần): chưa chạy lần nào.'
+      : quiet ? 'Canh từ bên ngoài đã ngừng: lần cuối ' + vnStamp(w.seen_at) + '. Bật lại ở nook-legal → Actions → Canh máy chủ Nook.'
+      : 'Canh từ bên ngoài (GitHub, khoảng 10 phút một lần): lần cuối ' + vnStamp(w.seen_at) + ', ' + (w.ok ? 'thấy máy chủ ổn.' : 'thấy có vấn đề.');
     if (q.stuck) problems.push(fmt(q.stuck) + ' thông báo bị kẹt từ ' + vnStamp(q.stuck_since));
     wrong.forEach((j) => problems.push((JOBS[j.name] || j.name) + ': ' + jobState(j)[0].toLowerCase()));
     if (c && !c.ok) problems.push(c.bad ? 'máy chủ không trả lời lần nào trong 1 giờ qua' : 'không có lần gọi nào trong 1 giờ qua');
@@ -1381,9 +1431,9 @@
     const keys = [...new Set([...Object.keys(FEATURES), ...got.keys()])];
     const rows = keys.map((key) => got.get(key) || { key, people_7d: 0, people_30d: 0, uses_30d: 0, last_at: null })
       .sort((x, y) => y.people_30d - x.people_30d || y.uses_30d - x.uses_30d || keys.indexOf(x.key) - keys.indexOf(y.key));
-    rows.forEach((r) => {
+    const idle = rows.filter((r) => !Number(r.people_30d));
+    rows.filter((r) => Number(r.people_30d)).forEach((r) => {
       const name = FEATURES[r.key] || r.key;
-      const unused = !Number(r.people_30d);
       const label = () => {
         const box = span('');
         box.append(name);
@@ -1393,28 +1443,47 @@
       };
       const last = r.last_at ? away(Math.round((new Date(vnDay(now.toISOString())) - new Date(vnDay(r.last_at))) / 864e5)) : '—';
       const tr = document.createElement('tr');
-      if (unused) tr.className = 'away';
       cell(tr, label());
-      cell(tr, unused ? '—' : fmt(r.people_7d), 'num');
+      cell(tr, fmt(r.people_7d), 'num');
       const thirty = span('');
-      thirty.append(unused ? '—' : fmt(r.people_30d));
-      if (!unused && active30) thirty.append(Object.assign(document.createElement('small'), { textContent: pct(r.people_30d, active30) }));
+      thirty.append(fmt(r.people_30d));
+      if (active30) thirty.append(Object.assign(document.createElement('small'), { textContent: pct(r.people_30d, active30) }));
       cell(tr, thirty, 'num');
-      cell(tr, unused ? '—' : fmt(r.uses_30d), 'num');
-      cell(tr, unused ? 'Chưa ai dùng' : last);
+      cell(tr, fmt(r.uses_30d), 'num');
+      cell(tr, last);
       body.append(tr);
       const card = div('mcard');
       const head = div('mrow');
-      head.append(label(), span(unused ? 'chưa ai dùng' : fmt(r.people_30d) + ' người', unused ? 'mmeta' : 'mname'));
-      card.append(head);
-      if (!unused) {
-        card.append(Object.assign(div('mmeta'), {
-          textContent: fmt(r.people_7d) + ' người trong 7 ngày · ' + fmt(r.uses_30d) + ' lượt trong 30 ngày'
-            + (active30 ? ' · ' + pct(r.people_30d, active30) + ' người dùng' : '') + ' · gần nhất ' + last.toLowerCase(),
-        }));
-      }
+      head.append(label(), span(fmt(r.people_30d) + ' người', 'mname'));
+      card.append(head, Object.assign(div('mmeta'), {
+        textContent: fmt(r.people_7d) + ' người trong 7 ngày · ' + fmt(r.uses_30d) + ' lượt trong 30 ngày'
+          + (active30 ? ' · ' + pct(r.people_30d, active30) + ' người dùng' : '') + ' · gần nhất ' + last.toLowerCase(),
+      }));
       list.append(card);
     });
+    // The rest in one line each: not yet in the store, and nobody in 30 days.
+    const named = (r) => FEATURES[r.key] || r.key;
+    const soon = idle.filter((r) => FEATURE_SINCE[r.key] && versionRank(FEATURE_SINCE[r.key]) > versionRank(LATEST));
+    const none = idle.filter((r) => !soon.includes(r));
+    const restLine = (title, items, cls) => {
+      if (!items.length) return;
+      const text = items.map(named).join(', ');
+      const tr = document.createElement('tr');
+      tr.className = 'away';
+      const td = cell(tr, '');
+      td.colSpan = 5;
+      td.append(span(title + ' ', cls), text);
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(title, 'mname'));
+      card.append(head, Object.assign(div('mmeta'), { textContent: text }));
+      list.append(card);
+    };
+    restLine('Chưa ai dùng trong 30 ngày:', none, 'rest-title');
+    const ver = soon.length ? FEATURE_SINCE[soon[0].key] : '';
+    restLine('Chờ bản ' + ver + ' (chưa phát hành):', soon, 'rest-title');
+    if (!body.children.length) emptyRow(body, list, 'Chưa có số.', 5);
   }
 
   // The app's anonymous counts, worded. A name the page does not know yet

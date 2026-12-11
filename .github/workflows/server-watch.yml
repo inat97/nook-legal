@@ -1,0 +1,162 @@
+# The Nook server watched from outside. Published as nook-legal's
+# .github/workflows/server-watch.yml (this file in the app repository is the
+# source; copy it over, never edit it there).
+#
+# Every 10 minutes (GitHub runs a schedule late, sometimes skips one) it asks:
+#   - the api, reading the database: GET /api/app/version?platform=ios
+#   - the admin function's public /health: whether the jobs run on time, a
+#     job on a clock failed, pushes are stuck, the api's own calls answer
+#     (supabase/functions/admin/health.ts). Codes and job names only.
+# Something wrong twice, a minute apart, opens one issue labelled
+# server-watch (GitHub mails the owner, who is also mentioned); a change in
+# what is wrong is a comment; well again, it is closed. The run itself
+# passes (a failed run mails each time: six an hour). This is what still
+# speaks when pg_cron, notify or the edge functions are down, which is when
+# the phone's alert (admin_alerts_due) cannot.
+#
+# The watch is watched too: /health keeps when it last came (outside_watch),
+# and two hours without it is pushed to the phone as a late job. GitHub turns
+# a public repository's schedule off after 60 days with no commit; turn it
+# back on under Actions → Canh máy chủ Nook.
+
+name: Canh máy chủ Nook
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: server-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      BASE: https://fldvxoqegvqhuvxjetzw.supabase.co/functions/v1
+    steps:
+      - name: Hỏi máy chủ
+        id: ask
+        shell: bash
+        run: |
+          check() {
+            local found="" code
+            code=$(curl -s -o api.json -w '%{http_code}' --max-time 20 "$BASE/api/app/version?platform=ios") || code=000
+            if [ "$code" != 200 ] || ! jq -e 'has("minBuild")' api.json >/dev/null 2>&1; then
+              found="$found api:$code"
+            fi
+            code=$(curl -s -o health.json -w '%{http_code}' --max-time 30 \
+              -H 'x-nook-watch: github' "$BASE/admin/health") || code=000
+            if [ "$code" = 503 ] && jq -e '.ok == false' health.json >/dev/null 2>&1; then
+              found="$found $(jq -r '.problems | map(.kind) | join(" ")' health.json)"
+            elif [ "$code" != 200 ]; then
+              found="$found health:$code"
+            elif ! jq -e '.ok == true' health.json >/dev/null 2>&1; then
+              found="$found $(jq -r '.problems | map(.kind + (if .job then ":" + .job else "" end)) | join(" ")' health.json)"
+            fi
+            echo "$found" | xargs
+          }
+          first=$(check)
+          if [ -n "$first" ]; then
+            echo "Lần 1: $first. Hỏi lại sau một phút."
+            sleep 60
+            found=$(check)
+          else
+            found=""
+          fi
+          echo "Kết quả: ${found:-ổn}"
+          echo "problems=$found" >> "$GITHUB_OUTPUT"
+
+      - name: Mở, cập nhật hoặc đóng issue
+        uses: actions/github-script@v7
+        env:
+          PROBLEMS: ${{ steps.ask.outputs.problems }}
+        with:
+          script: |
+            const LABEL = 'server-watch'
+            // As the admin page and the phone's alert name them
+            // (notify/admin_alert.ts JOB_NAMES; a test keeps them alike).
+            const JOB_NAMES = {
+              'locket-drain-notifications': 'Gửi thông báo',
+              'locket-keep-api-warm': 'Giữ máy chủ sẵn sàng',
+              'locket-anniversary-reminders': 'Nhắc ngày kỷ niệm',
+              'locket-purge-rate-limits': 'Dọn bộ đếm chống spam',
+              'locket-purge-cron-history': 'Dọn nhật ký',
+              'christmas-2026-announce': 'Báo chiến dịch Giáng sinh',
+              'christmas-2026-pay': 'Trả thưởng Giáng sinh',
+            }
+            const codeWords = (code) => code === '000' ? 'không kết nối được' : `mã ${code}`
+            const words = (problem) => {
+              const [kind, ...rest] = problem.split(':')
+              const detail = rest.join(':')
+              const job = JOB_NAMES[detail] ?? detail
+              switch (kind) {
+                case 'api': return `Máy chủ app không trả lời đúng (${codeWords(detail)})`
+                case 'health': return `Không hỏi được tình trạng máy chủ (${codeWords(detail)})`
+                case 'database': return 'Máy chủ không đọc được cơ sở dữ liệu'
+                case 'late': return `${job}: không chạy đúng giờ`
+                case 'failed': return `${job}: lần chạy gần nhất bị lỗi`
+                case 'stuck': return 'Có thông báo chờ quá 10 phút chưa gửi được'
+                case 'calls': return 'Máy chủ không tự gọi được chính nó trong 1 giờ qua (giữ máy chủ sẵn sàng, gửi thông báo)'
+                default: return problem
+              }
+            }
+            const vn = new Date(Date.now() + 7 * 3600e3)
+            const pad = (n) => String(n).padStart(2, '0')
+            const stamp = `${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())} ${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}`
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+
+            const problems = (process.env.PROBLEMS || '').split(/\s+/).filter(Boolean).sort()
+            const key = problems.join(' ')
+            const marker = (k) => `<!-- server-watch: ${k} -->`
+            const { owner, repo } = context.repo
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', labels: LABEL, per_page: 5,
+            })
+            const issue = open[0]
+
+            if (problems.length === 0) {
+              if (issue) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: issue.number,
+                  body: `✅ Đã ổn lại lúc ${stamp} (giờ Việt Nam).\n\n[Lần kiểm tra](${run})`,
+                })
+                await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed' })
+              }
+              core.info('Máy chủ ổn.')
+              return
+            }
+
+            const list = problems.map((p) => `- ${words(p)}`).join('\n')
+            if (!issue) {
+              await github.rest.issues.create({
+                owner, repo, labels: [LABEL],
+                title: `⚠️ Máy chủ Nook có vấn đề (${stamp})`,
+                body: `@${owner} Kiểm tra từ bên ngoài lúc ${stamp} (giờ Việt Nam), hai lần cách nhau một phút, đều thấy:\n\n${list}\n\nXem tab Hệ thống trên trang admin. Issue này tự đóng khi máy chủ ổn lại.\n\n[Lần kiểm tra](${run})\n${marker(key)}`,
+              })
+              core.warning(`Máy chủ có vấn đề: ${key}`)
+              return
+            }
+
+            // Said again only when what is wrong changes.
+            const { data: comments } = await github.rest.issues.listComments({
+              owner, repo, issue_number: issue.number, per_page: 100,
+            })
+            const said = [issue.body, ...comments.map((c) => c.body)]
+              .map((b) => (b || '').match(/<!-- server-watch: (.*?) -->/))
+              .filter(Boolean)
+              .map((m) => m[1])
+              .pop()
+            if (said !== key) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `Lúc ${stamp} thấy:\n\n${list}\n\n[Lần kiểm tra](${run})\n${marker(key)}`,
+              })
+            }
+            core.warning(`Máy chủ có vấn đề: ${key}`)
