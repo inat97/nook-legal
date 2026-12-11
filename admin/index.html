@@ -10,11 +10,14 @@
      never navigates (a password in a URL), whether or not the script ran. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.r2.cloudflarestorage.com https://fldvxoqegvqhuvxjetzw.supabase.co; media-src https://*.r2.cloudflarestorage.com https://fldvxoqegvqhuvxjetzw.supabase.co; connect-src https://fldvxoqegvqhuvxjetzw.supabase.co https://itunes.apple.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Nook Admin</title>
-<link rel="stylesheet" href="admin.css?v=bdaaa7c769">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="admin.css?v=5769428869">
 </head>
 <body>
 <div class="wrap">
   <form class="card login" id="login" hidden>
+    <img class="logo big-logo" src="logo.png" alt="" width="56" height="56">
     <div>
       <h1>Nook Admin</h1>
       <p class="muted small mt4">Đăng nhập bằng tài khoản Nook có quyền quản lý.</p>
@@ -27,6 +30,7 @@
 
   <!-- After the password: a code from an authenticator app, set up here the first time. -->
   <form class="card login" id="code-form" hidden>
+    <img class="logo big-logo" src="logo.png" alt="" width="56" height="56">
     <div>
       <h1 id="code-title">Nhập mã xác thực</h1>
       <p class="muted small mt4only" id="code-lede">Mở app xác thực và nhập mã 6 số của Nook Admin.</p>
@@ -62,10 +66,24 @@
     </div>
   </dialog>
 
+  <!-- One account, opened from the accounts list: no photo, message or address. -->
+  <dialog class="sheet" id="account-sheet" aria-labelledby="acc-title">
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <div class="user" id="acc-who"><div><h2 id="acc-title"></h2><p class="muted small" id="acc-sub"></p></div></div>
+        <button type="button" class="mini" id="acc-close">Đóng</button>
+      </div>
+      <div class="sheet-content" id="acc-content"></div>
+      <p class="error" id="acc-error" role="alert" hidden></p>
+      <p class="small fresh flush" id="acc-done" role="status" hidden></p>
+      <div class="acts start" id="acc-actions"></div>
+    </div>
+  </dialog>
+
   <main class="stack28" id="main" hidden>
     <header>
       <div class="top">
-        <h1>Nook</h1>
+        <div class="brand"><img class="logo" src="logo.png" alt="" width="34" height="34"><h1>Nook</h1><span class="brand-sub">Admin</span></div>
         <div class="top-actions">
           <span class="muted small" id="as-of"></span>
           <button type="button" id="reload">Tải lại</button>
@@ -130,7 +148,19 @@
       <div class="lines">
         <p class="small flush" id="countries">—</p>
         <p class="small flush" id="widgets" hidden></p>
+        <p class="small flush" id="recovery">—</p>
       </div>
+      <section id="plus-ending">
+        <h2>Plus tặng sắp hết</h2>
+        <p class="small flush" id="plus-ending-line">—</p>
+        <div class="card mlist" id="plus-ending-m"></div>
+        <div class="card scroll tablewrap" id="plus-ending-table">
+          <table>
+            <thead><tr><th>Tài khoản</th><th>Plus</th><th>Hết hạn</th><th>Còn</th><th></th></tr></thead>
+            <tbody id="plus-ending-rows"></tbody>
+          </table>
+        </div>
+      </section>
       <section>
         <div class="tools">
           <h2>Tài khoản</h2>
@@ -166,6 +196,30 @@
       </section>
     </div>
     <div class="panel stack28" id="p-tang-truong" hidden>
+      <section>
+        <h2>Tính năng được dùng</h2>
+        <p class="small flush" id="states">—</p>
+        <div class="card mlist" id="features-m"></div>
+        <div class="card scroll tablewrap">
+          <table>
+            <thead><tr><th>Tính năng</th><th class="num">Người dùng 7 ngày</th><th class="num">30 ngày</th><th class="num">Lượt 30 ngày</th><th>Lần cuối</th></tr></thead>
+            <tbody id="features"></tbody>
+          </table>
+        </div>
+        <p class="muted small flush" id="features-note">Đếm từ dữ liệu trên máy chủ, chỉ nhóm "Người dùng" (không gồm tài khoản của bạn và tài khoản thử). Số dưới cột 30 ngày là phần trăm trên những người dùng có hoạt động trong 30 ngày qua.</p>
+        <details id="app-events-box">
+          <summary>Trong app, không lên máy chủ (ẩn danh, 14 ngày)</summary>
+          <p class="mt6" id="app-events-note"></p>
+          <div class="card mlist" id="app-events-m"></div>
+          <div class="card scroll tall tablewrap">
+            <table>
+              <thead><tr><th>Việc</th><th class="num">Số lần</th><th class="num">Nhiều máy nhất trong một ngày</th></tr></thead>
+              <tbody id="app-events"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
       <section id="campaign" hidden>
         <h2>Chiến dịch Giáng sinh</h2>
         <p class="small flush" id="campaign-line">—</p>
@@ -249,7 +303,10 @@
           <li>Nhận được thông báo nghĩa là có máy đã đăng ký. Đã gửi nghĩa là Firebase nhận; máy tắt thông báo trong Cài đặt thì vẫn không hiện. Không tới thường là do tài khoản không còn máy nào đăng ký.</li>
           <li>Báo cáo chỉ hiện ai báo ai và vì sao; ảnh chỉ hiện khi bấm "Xem", và bị làm mờ nếu lý do là ảnh nhạy cảm hay bạo lực. "Đã xem" chỉ đánh dấu cho bạn: không xoá ảnh, không báo cho ai, và bỏ lại được. "Gỡ bài này" xoá bài với mọi người và không lấy lại được. "Khoá tài khoản" đăng xuất người đó trên mọi máy, không cho đăng nhập lại và ngừng gửi thông báo cho họ, cho tới khi bấm "Mở khoá"; ảnh của họ vẫn còn. Không ai được báo về những việc này. Tin nhắn trong nhóm là riêng tư nên không xem được ở đây. Có báo cáo mới thì app Nook của bạn nhận thông báo, nhiều nhất một lần mỗi 10 phút, ban đêm không kêu.</li>
           <li>Thông báo kẹt là thông báo chờ quá 10 phút mà chưa ai gửi. Máy chủ gửi mỗi phút một lần, nên bình thường số này là 0. Số lần gọi là các lần máy chủ tự gọi chính nó trong 1 giờ qua để gửi thông báo và giữ sẵn sàng.</li>
-          <li>Plus "Tặng" là gói cấp tay hoặc thưởng mời bạn, không qua App Store hay Google Play.</li>
+          <li>Plus "Tặng" là gói cấp tay, thưởng mời bạn hoặc quà Lì xì Plus, không qua App Store hay Google Play. "Tặng Plus" trong trang một tài khoản cộng thêm vào gói tặng đang chạy (hoặc tính từ hôm nay), "Dừng Plus" tắt gói tặng ngay; người đang trả tiền qua cửa hàng thì không đụng tới. Mỗi lần đều ghi lại trong lịch sử của tài khoản đó, và không ai được báo.</li>
+          <li>Trang một tài khoản (bấm vào tên) không hiện ảnh, tin nhắn hay địa chỉ email của ai: chỉ hiện có email khôi phục hay chưa và đã xác minh bằng mã chưa. Ảnh chỉ xem được qua một báo cáo.</li>
+          <li>Email khôi phục "đã xác minh" là địa chỉ đã nhập đúng mã gửi tới. Chỉ những người này mới đặt lại được mật khẩu khi quên.</li>
+          <li>Tính năng được dùng đếm theo người, từ dữ liệu trên máy chủ: ví dụ "Nhớ bạn" là số người đã bấm, "Mời được bạn mới" là số người có bạn vào qua link hoặc mã của họ. Ghi chú 24 giờ tự xoá sau một ngày nên chỉ biết những ghi chú đang hiện. Phần "trong app" là số liệu ẩn danh từ những máy bật "Gửi số liệu sử dụng ẩn danh" (từ 1.1.7 mặc định tắt), gồm cả máy thử; mỗi máy gửi mỗi ngày một lần nên không cộng các ngày lại thành số máy được.</li>
           <li>Số liệu đọc thẳng từ máy chủ mỗi lần mở hoặc bấm Tải lại. Ngày tính theo giờ Việt Nam.</li>
         </ul>
       </details>
@@ -257,6 +314,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=a5021dc734"></script>
+<script src="admin.js?v=c0c3e84028"></script>
 </body>
 </html>

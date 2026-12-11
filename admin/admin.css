@@ -185,6 +185,32 @@
   .attention { font-size: 14px; }
   .attention a { color: var(--bad); font-weight: 600; }
 
+  /* The app's own icon: its square, with iOS's corners. */
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-sub { font-size: 18px; font-weight: 500; color: var(--muted); align-self: flex-end; padding-bottom: 3px; }
+  .logo { display: block; flex: none; width: 34px; height: 34px; border-radius: 22.5%; }
+  .logo.big-logo { width: 56px; height: 56px; }
+
+  /* One account, opened from the list. */
+  .sheet-content { display: grid; gap: 14px; min-width: 0; }
+  .sheet-content h3 { margin-top: 4px; }
+  .facts { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .facts dd small { display: block; color: var(--muted); font-size: 12px; }
+  .hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+  .hist li { display: flex; gap: 8px; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .hist li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .hist .when { color: var(--muted); white-space: nowrap; }
+  .plus-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  /* A name that opens its account: reads as the name, acts as a button. */
+  button.namebtn { font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; padding: 0; text-align: left; cursor: pointer; }
+  button.namebtn:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .mname button.namebtn { font-weight: 600; }
+  #features td:first-child { min-width: 200px; }
+  #plus-ending-rows td { vertical-align: middle; }
+  .chip.soon { color: var(--accent); border-color: var(--accent); }
+
   /* On a phone the two tables are lists of cards, one per row. */
   .mlist { display: none; }
   .mcard { padding: 12px 14px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -233,5 +259,9 @@
     .scroll.tall { max-height: none; }
     .sheet-body { padding: 14px; }
     .thumbs { grid-template-columns: repeat(3, 1fr); }
+    .facts { grid-template-columns: 1fr; gap: 2px; }
+    .facts dd { margin-bottom: 8px; }
+    .brand-sub { font-size: 16px; }
+    .logo { width: 30px; height: 30px; }
   }
   [hidden] { display: none !important; }

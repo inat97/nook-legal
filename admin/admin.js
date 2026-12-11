@@ -319,7 +319,16 @@
     renderAccounts();
     renderPushes();
     renderCrashes();
+    renderFeatures(accounts, now);
+    renderAppEvents();
+    renderRecovery(real);
+    renderPlusEnding(accounts, now);
     renderAttention();
+    // An account open in its sheet is drawn from the list too.
+    if (accountOpen && $('account-sheet').open) {
+      const row = accounts.find((a) => a.id === accountOpen.id);
+      if (row) accountOpen.row = row;
+    }
   }
 
   // What wants looking at, on the overview and on the tabs' names: reports
@@ -334,6 +343,8 @@
     if (waiting) items.push([fmt(waiting) + ' báo cáo chờ xem', 'bao-cao']);
     if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
     if (!$('campaign').hidden && $('campaign-line').classList.contains('bad')) items.push(['chiến dịch Giáng sinh', 'tang-truong']);
+    const ending = Number($('plus-ending').dataset.soon || 0);
+    if (ending) items.push([fmt(ending) + ' người hết Plus tặng trong 7 ngày tới', 'nguoi-dung']);
     const box = $('attention');
     box.replaceChildren();
     box.hidden = !items.length;
@@ -439,7 +450,7 @@
     list.append(Object.assign(div('mcard mmeta'), { textContent: text }));
   }
 
-  const ACTIONS = { remove_post: 'Đã gỡ bài', suspend: 'Đã khoá tài khoản', unsuspend: 'Đã mở khoá' };
+  const ACTIONS = { remove_post: 'Đã gỡ bài', suspend: 'Đã khoá tài khoản', unsuspend: 'Đã mở khoá', grant_plus: 'Đã tặng Plus', stop_plus: 'Đã dừng Plus' };
   // Blurred until asked: what these are about is not for a glance.
   const VEILED = new Set(['nudity', 'violence']);
 
@@ -508,7 +519,7 @@
   // What was just done, said for a few seconds.
   let doneTimer = 0;
   const done = (id, text) => {
-    ['reports-done', 'accounts-done'].forEach((x) => { $(x).hidden = true; });
+    ['reports-done', 'accounts-done', 'acc-done'].forEach((x) => { $(x).hidden = true; });
     $(id).textContent = text;
     $(id).hidden = !text;
     clearTimeout(doneTimer);
@@ -670,7 +681,7 @@
     if (!confirm(ask)) return false;
     try {
       const res = await signedCall('/accounts/suspend', { method: 'POST', body: JSON.stringify({ userId: person.id, suspended: on, reportId: reportId || null }) });
-      if (!res) { if ($('report-sheet').open) $('report-sheet').close(); return false; }
+      if (!res) { closeSheets(); return false; }
       if (!res.ok) { onError(message(res.body)); return false; }
       done(doneId, on ? 'Đã khoá tài khoản ' + name + '.' : 'Đã mở khoá tài khoản ' + name + '.');
       return true;
@@ -680,6 +691,7 @@
     }
   }
 
+  const closeSheets = () => ['report-sheet', 'account-sheet'].forEach((id) => { if ($(id).open) $(id).close(); });
   $('sheet-close').addEventListener('click', () => $('report-sheet').close());
   // A tap on the dimmed page closes it too.
   $('report-sheet').addEventListener('click', (e) => { if (e.target === $('report-sheet')) $('report-sheet').close(); });
@@ -1151,7 +1163,7 @@
       const tr = document.createElement('tr');
       const who = div('user');
       const names = div('');
-      names.append(a.username);
+      names.append(nameButton(a));
       if (a.display_name && a.display_name !== a.username) { const n = document.createElement('small'); n.textContent = a.display_name; names.append(n); }
       if (a.suspended_until) {
         const off = div('offrow');
@@ -1188,7 +1200,9 @@
       person.append(avatar(a), card);
       const head = div('mrow');
       const who = div('');
-      who.append(span(a.username, 'mname'));
+      const name = span('', 'mname');
+      name.append(nameButton(a));
+      who.append(name);
       if (a.display_name && a.display_name !== a.username) who.append(span(' · ' + a.display_name, 'mmeta'));
       head.append(who, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
       const when = div('mmeta');
@@ -1302,6 +1316,472 @@
       body.append(tr);
     });
   }
+
+  // ---- which features are used -------------------------------------------
+  // The server's keys (admin_features), worded, and the release each came
+  // in where that matters: a feature not in the App Store yet reads 0
+  // because nobody can have it.
+  const FEATURES = {
+    post: 'Đăng ảnh, video',
+    video: 'Quay video',
+    reaction: 'Thả cảm xúc vào ảnh',
+    message: 'Nhắn tin riêng',
+    group_message: 'Nhắn trong nhóm',
+    group_create: 'Tạo nhóm',
+    invite: 'Mời được bạn mới',
+    poke: 'Chọc',
+    miss: 'Nhớ bạn',
+    couple_note: 'Lời nhắn cho người ấy',
+    couple_date: 'Thêm ngày kỷ niệm',
+    together_start: 'Bắt đầu Chụp cùng lúc',
+    together_photo: 'Chụp trong Chụp cùng lúc',
+    cutout: 'Gửi nhãn dán từ ảnh',
+    gift: 'Tặng Lì xì Plus',
+    poll_ask: 'Tạo bình chọn trên ảnh',
+    poll_vote: 'Trả lời bình chọn',
+    music: 'Gắn nhạc vào ảnh',
+    voice: 'Ghi giọng nói vào ảnh',
+    note_reply: 'Trả lời ghi chú 24 giờ',
+    countdown: 'Thêm đếm ngày',
+  };
+  const FEATURE_SINCE = { poll_ask: '1.1.7', poll_vote: '1.1.7', music: '1.1.7', voice: '1.1.7', note_reply: '1.1.7', countdown: '1.1.7' };
+  const sinceChip = (key) => {
+    const v = FEATURE_SINCE[key];
+    if (!v) return null;
+    return versionRank(v) > versionRank(LATEST) ? chip(v + ' · chưa phát hành', 'soon') : chip('mới ' + v, 'real');
+  };
+  const pct = (n, of) => (of ? Math.round((n / of) * 100) + '%' : '');
+
+  function renderFeatures(accounts, now) {
+    const body = $('features'), list = $('features-m'), states = $('states');
+    body.replaceChildren();
+    list.replaceChildren();
+    const f = data.features;
+    if (!f) {
+      states.textContent = 'Chưa đọc được số liệu tính năng (máy chủ cần bản cập nhật, hoặc đang lỗi).';
+      states.className = 'small flush muted';
+      return emptyRow(body, list, 'Chưa có số.', 5);
+    }
+    states.className = 'small flush';
+    // Of the people in the "Người dùng" group who did anything in 30 days.
+    const active30 = accounts.filter((a) => a.group === 'Người dùng' && a.last_active_at && now - new Date(a.last_active_at) <= 30 * 864e5).length;
+    const st = f.states || {};
+    const parts = [
+      fmt(st.couples) + ' cặp người ấy đã chọn nhau' + (Number(st.couple_waiting) ? ' (' + fmt(st.couple_waiting) + ' người đang chờ người kia chọn lại)' : ''),
+      fmt(st.group_people) + ' người trong ' + fmt(st.groups) + ' nhóm',
+      fmt(st.circle_people) + ' người có góc',
+      fmt(st.countdown_people) + ' người có đếm ngày',
+      fmt(st.notes_live) + ' ghi chú 24 giờ đang hiện',
+    ];
+    states.replaceChildren('Đang có: ' + parts.join(' · ') + '. ');
+    states.append(span(fmt(active30) + ' người dùng có hoạt động trong 30 ngày qua.', 'muted'));
+    const got = new Map((f.list || []).map((x) => [x.key, x]));
+    // Every feature the page knows, used or not, most used first; a key the
+    // page does not know yet still shows, by its own name.
+    const keys = [...new Set([...Object.keys(FEATURES), ...got.keys()])];
+    const rows = keys.map((key) => got.get(key) || { key, people_7d: 0, people_30d: 0, uses_30d: 0, last_at: null })
+      .sort((x, y) => y.people_30d - x.people_30d || y.uses_30d - x.uses_30d || keys.indexOf(x.key) - keys.indexOf(y.key));
+    rows.forEach((r) => {
+      const name = FEATURES[r.key] || r.key;
+      const unused = !Number(r.people_30d);
+      const label = () => {
+        const box = span('');
+        box.append(name);
+        const c = sinceChip(r.key);
+        if (c) box.append(' ', c);
+        return box;
+      };
+      const last = r.last_at ? away(Math.round((new Date(vnDay(now.toISOString())) - new Date(vnDay(r.last_at))) / 864e5)) : '—';
+      const tr = document.createElement('tr');
+      if (unused) tr.className = 'away';
+      cell(tr, label());
+      cell(tr, unused ? '—' : fmt(r.people_7d), 'num');
+      const thirty = span('');
+      thirty.append(unused ? '—' : fmt(r.people_30d));
+      if (!unused && active30) thirty.append(Object.assign(document.createElement('small'), { textContent: pct(r.people_30d, active30) }));
+      cell(tr, thirty, 'num');
+      cell(tr, unused ? '—' : fmt(r.uses_30d), 'num');
+      cell(tr, unused ? 'Chưa ai dùng' : last);
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(label(), span(unused ? 'chưa ai dùng' : fmt(r.people_30d) + ' người', unused ? 'mmeta' : 'mname'));
+      card.append(head);
+      if (!unused) {
+        card.append(Object.assign(div('mmeta'), {
+          textContent: fmt(r.people_7d) + ' người trong 7 ngày · ' + fmt(r.uses_30d) + ' lượt trong 30 ngày'
+            + (active30 ? ' · ' + pct(r.people_30d, active30) + ' người dùng' : '') + ' · gần nhất ' + last.toLowerCase(),
+        }));
+      }
+      list.append(card);
+    });
+  }
+
+  // The app's anonymous counts, worded. A name the page does not know yet
+  // shows as the app sent it.
+  const EVENTS = {
+    app_opened: 'Mở app',
+    auth_login_success: 'Đăng nhập', auth_login_failure: 'Đăng nhập sai',
+    auth_register_success: 'Đăng ký', auth_register_failure: 'Đăng ký không được',
+    welcome_named: 'Đặt tên ở màn chào', welcome_photo: 'Đặt ảnh đại diện ở màn chào', welcome_skipped: 'Bỏ qua màn chào',
+    first_steps_opened: 'Mở "Bắt đầu 0/3"', first_steps_finished: 'Xong "Bắt đầu"',
+    recovery_nudge_shown: 'Được nhắc thêm email khôi phục', recovery_nudge_taken: 'Bấm thêm email khôi phục', recovery_email_verified: 'Xác minh email khôi phục',
+    password_reset: 'Đặt lại mật khẩu',
+    capture_taken: 'Chụp ảnh', capture_uploaded: 'Gửi ảnh xong', capture_failed: 'Gửi ảnh lỗi',
+    capture_themes_opened: 'Mở bảng chủ đề camera', capture_timer_used: 'Dùng hẹn giờ chụp',
+    review_prompt_shown: 'Được mời đánh giá app', feed_refreshed: 'Tải lại bảng tin',
+    gold_paywall_opened: 'Mở trang Plus', gold_purchase_success: 'Mua Plus', gold_purchase_failed: 'Mua Plus không được', gold_restored: 'Khôi phục Plus',
+    gold_camera_theme_changed: 'Đổi chủ đề camera', gold_app_icon_changed: 'Đổi icon app', gold_library_upload: 'Gửi ảnh từ thư viện',
+    gold_video_recorded: 'Quay video dài', gold_streak_restored: 'Mua lại chuỗi ngày',
+    reaction_sent: 'Thả cảm xúc', poll_voted: 'Trả lời bình chọn', poll_asked: 'Tạo bình chọn',
+    status_note_posted: 'Viết ghi chú 24 giờ', status_note_replied: 'Trả lời ghi chú 24 giờ',
+    countdown_added: 'Thêm đếm ngày', collage_made: 'Làm ảnh ghép', voice_recorded: 'Ghi giọng nói vào ảnh', music_added: 'Gắn nhạc vào ảnh',
+    message_sent: 'Nhắn tin', invite_shared: 'Chia sẻ link mời', invite_nudge_shown: 'Được gợi ý mời bạn', invite_nudge_taken: 'Bấm mời từ gợi ý',
+    invite_redeemed: 'Vào bằng mã mời', invite_qr_shown: 'Mở mã QR mời',
+    couple_paired: 'Chọn người ấy', couple_link_shared: 'Gửi link người ấy', couple_link_taken: 'Nhận link người ấy',
+    couple_miss_sent: 'Nhớ bạn', couple_note_text: 'Lời nhắn bằng chữ', couple_note_drawing: 'Lời nhắn bằng hình vẽ',
+    couple_date_saved: 'Lưu ngày kỷ niệm', couple_album_opened: 'Mở album đôi',
+    contacts_matched: 'Quét danh bạ', friend_added: 'Thêm bạn', friend_limit_hit: 'Chạm giới hạn bạn bè', friend_hidden: 'Ẩn ảnh một người bạn',
+    widget_guide_shown: 'Được hướng dẫn đặt widget', widget_guide_accepted: 'Bấm làm theo hướng dẫn widget', widget_installed: 'Đặt widget',
+    widget_on_screen: 'Có widget trên máy', widget_on_screen_home: 'Có widget màn hình chính', widget_on_screen_couple: 'Có widget màn hình khoá', widget_on_screen_note: 'Có widget lời nhắn',
+    theme_promo_opened: 'Mở thẻ chủ đề trong bảng tin',
+    group_created: 'Tạo nhóm', group_message_sent: 'Nhắn trong nhóm', group_photo_set: 'Đổi ảnh nhóm', group_nickname_set: 'Đặt biệt danh trong nhóm',
+    group_theme_changed: 'Đổi chủ đề nhóm', group_replied: 'Trả lời tin trong nhóm', group_reacted: 'Thả cảm xúc tin trong nhóm',
+    group_mentioned: 'Gắn @ trong nhóm', group_searched: 'Tìm trong nhóm',
+    story_preview_opened: 'Mở xem trước Story', story_photo_shared: 'Chia sẻ ảnh lên Story', story_recap_shared: 'Chia sẻ tuần lên Story',
+    story_year_recap_shared: 'Chia sẻ năm lên Story', story_couple_shared: 'Chia sẻ ngày yêu lên Story', story_share_failed: 'Chia sẻ Story lỗi',
+    review_filter: 'Dùng bộ lọc ảnh', review_filter_plus: 'Dùng bộ lọc Plus', review_zoom: 'Phóng to ảnh trước khi gửi', review_sticker: 'Gắn nhãn dán lên ảnh',
+    caption_written: 'Viết chú thích', caption_font: 'Đổi phông chú thích', caption_font_plus: 'Dùng phông Plus', caption_ink: 'Đổi màu chữ chú thích',
+    caption_size: 'Đổi cỡ chữ chú thích', caption_moved: 'Kéo chú thích lên xuống', sent_to_some: 'Gửi ảnh cho vài người',
+    chat_sticker_sent: 'Gửi nhãn dán trong chat', chat_searched: 'Tìm trong chat', chat_theme_changed: 'Đổi chủ đề chat', chat_nickname_set: 'Đặt biệt danh trong chat',
+    year_recap_opened: 'Mở "Năm của bạn"', gift_bought: 'Mua Lì xì Plus', gift_sent: 'Gửi Lì xì Plus', gift_sheet_opened: 'Mở bảng Lì xì Plus',
+    circle_created: 'Tạo góc', circle_used: 'Gửi ảnh cho một góc', poke_sent: 'Chọc',
+    together_started: 'Bắt đầu Chụp cùng lúc', together_started_some: 'Chụp cùng lúc với vài người', together_joined: 'Chụp trong Chụp cùng lúc',
+    together_opened: 'Mở trang Chụp cùng lúc', together_share_allowed: 'Cho phép lưu dải ảnh', sticker_made: 'Tạo nhãn dán từ ảnh',
+  };
+
+  function renderAppEvents() {
+    const body = $('app-events'), list = $('app-events-m'), note = $('app-events-note');
+    body.replaceChildren();
+    list.replaceChildren();
+    const rows = data.appEvents;
+    $('app-events-box').hidden = !Array.isArray(rows);
+    if (!Array.isArray(rows)) return;
+    note.textContent = 'Từ những máy bật "Gửi số liệu sử dụng ẩn danh" (từ 1.1.7 mặc định tắt), gồm cả máy thử, không có tên ai. Mỗi máy gửi mỗi ngày đã qua một lần, nên cột cuối là ngày đông máy nhất, không phải tổng số máy.';
+    note.className = 'mt6 muted small';
+    if (!rows.length) return emptyRow(body, list, 'Chưa có máy nào gửi số liệu trong 14 ngày qua.', 3);
+    rows.forEach((r) => {
+      const name = EVENTS[r.event] || r.event;
+      const tr = document.createElement('tr');
+      cell(tr, name);
+      cell(tr, fmt(r.times), 'num');
+      cell(tr, fmt(r.mostPhones), 'num');
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(name, ''), span(fmt(r.times) + ' lần', 'mname'));
+      card.append(head, Object.assign(div('mmeta'), { textContent: 'nhiều nhất ' + fmt(r.mostPhones) + ' máy một ngày' }));
+      list.append(card);
+    });
+  }
+
+  // ---- recovery addresses, Plus running out ------------------------------
+  function renderRecovery(real) {
+    const box = $('recovery');
+    const known = real.filter((a) => a.recovery !== null && a.recovery !== undefined);
+    box.replaceChildren('Email khôi phục: ');
+    if (!known.length) { box.append(span('chưa đọc được', 'muted')); return; }
+    const n = known.filter((a) => a.recovery).length;
+    const b = document.createElement('b');
+    b.textContent = fmt(n) + ' trên ' + fmt(real.length);
+    box.append(b, ' người dùng thật đã xác minh. ');
+    box.append(span(n === real.length ? 'Ai quên mật khẩu cũng đặt lại được.'
+      : 'Ai chưa có mà quên mật khẩu thì không tự lấy lại tài khoản được.', n ? 'muted' : 'warn'));
+  }
+
+  const daysUntil = (iso, now) => Math.ceil((new Date(iso) - now) / 864e5);
+  const giftSource = (s) => (s === 'gift' ? 'Lì xì' : 'Tặng');
+
+  // Given Plus (by hand, an invite's reward, a gift) that ends in the next
+  // 14 days or ended in the last 14: the moment to give more, or not.
+  function renderPlusEnding(accounts, now) {
+    const box = $('plus-ending'), body = $('plus-ending-rows'), list = $('plus-ending-m');
+    body.replaceChildren();
+    list.replaceChildren();
+    const rows = accounts
+      .filter((a) => (a.plus_source === 'promo' || a.plus_source === 'gift') && a.plus_until && a.group !== 'Thử nghiệm')
+      .map((a) => ({ a, left: daysUntil(a.plus_until, now) }))
+      .filter(({ a, left }) => (a.plus_running ? left <= 14 : left >= -14))
+      .sort((x, y) => new Date(x.a.plus_until) - new Date(y.a.plus_until));
+    const soon = rows.filter(({ a, left }) => a.plus_running && left <= 7 && REAL.includes(a.group)).length;
+    box.dataset.soon = String(soon);
+    const ending = rows.filter(({ a }) => a.plus_running).length;
+    $('plus-ending-line').textContent = rows.length
+      ? fmt(ending) + ' người hết Plus tặng trong 14 ngày tới, ' + fmt(rows.length - ending) + ' người vừa hết trong 14 ngày qua. Bấm "Xem" để tặng thêm.'
+      : 'Không ai hết Plus tặng trong 14 ngày tới hay 14 ngày qua.';
+    $('plus-ending-table').hidden = !rows.length;
+    list.hidden = !rows.length;
+    rows.forEach(({ a, left }) => {
+      const state = a.plus_running ? (left <= 1 ? 'Còn dưới 1 ngày' : 'Còn ' + left + ' ngày') : 'Đã hết ' + away(Math.max(0, -left)).toLowerCase();
+      const cls = a.plus_running ? (left <= 7 ? 'warn' : '') : 'muted';
+      const look = () => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mini';
+        b.textContent = 'Xem';
+        b.setAttribute('aria-label', 'Xem tài khoản ' + a.username);
+        b.addEventListener('click', () => openAccount(a));
+        return b;
+      };
+      const tr = document.createElement('tr');
+      const who = div('user');
+      who.append(avatar(a), span(a.username));
+      cell(tr, who);
+      cell(tr, chip(giftSource(a.plus_source), 'gift'));
+      cell(tr, dayLabel(vnDay(a.plus_until)));
+      cell(tr, state, cls);
+      cell(tr, look(), 'num');
+      body.append(tr);
+      const card = div('mcard');
+      const head = div('mrow');
+      head.append(span(a.username, 'mname'), span(state, 'small ' + cls));
+      const meta = div('mrow');
+      meta.append(span(giftSource(a.plus_source) + ' · hết ' + dayLabel(vnDay(a.plus_until)), 'mmeta'), look());
+      card.append(head, meta);
+      list.append(card);
+    });
+  }
+
+  // ---- one account -------------------------------------------------------
+  // Opened from its name. What the page may know about someone, read only
+  // then: no photo, message or address.
+  let accountOpen = null;
+
+  function nameButton(a) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'namebtn';
+    b.textContent = a.username;
+    b.setAttribute('aria-label', 'Mở tài khoản ' + a.username);
+    b.addEventListener('click', () => openAccount(a));
+    return b;
+  }
+
+  const accError = (text) => { $('acc-error').textContent = text; $('acc-error').hidden = !text; };
+
+  async function openAccount(a) {
+    const mine = { id: a.id, row: a };
+    accountOpen = mine;
+    $('acc-who').replaceChildren(avatar(a), $('acc-who').lastElementChild || div(''));
+    $('acc-title').textContent = a.username;
+    $('acc-sub').textContent = [a.display_name && a.display_name !== a.username ? a.display_name : '', a.group].filter(Boolean).join(' · ');
+    $('acc-content').replaceChildren(Object.assign(div('muted small'), { textContent: 'Đang tải…' }));
+    $('acc-actions').replaceChildren();
+    accError('');
+    if (!$('account-sheet').open) { $('acc-done').hidden = true; $('account-sheet').showModal(); }
+    try {
+      const res = await signedCall('/accounts/detail', { method: 'POST', body: JSON.stringify({ userId: a.id }) });
+      if (accountOpen !== mine) return;
+      if (!res) { closeSheets(); return; }
+      if (!res.ok) { $('acc-content').replaceChildren(); accError(message(res.body)); return; }
+      drawAccount(mine, res.body);
+    } catch {
+      if (accountOpen !== mine) return;
+      $('acc-content').replaceChildren();
+      accError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    }
+  }
+
+  const STORES = { app_store: 'App Store', play_store: 'Google Play' };
+  const PURPOSES = { account: 'Tài khoản', sharing: 'Chia sẻ với bạn bè', usage_stats: 'Số liệu ẩn danh' };
+  const isStore = (p) => !!p && !!STORES[p.source];
+
+  // Plus in words: what it is, and a smaller line under it.
+  function plusWords(p, now) {
+    if (!p || !p.source) return ['Không có', ''];
+    const from = STORES[p.source] || (p.source === 'gift' ? 'Lì xì Plus' : 'tặng tay hoặc thưởng mời bạn');
+    if (!p.running) return ['Không có', p.until ? 'Gói ' + from + ' đã hết ' + dayLabel(vnDay(p.until)) : ''];
+    const after = p.gift_until && isStore(p) ? ', sau đó còn quà đến ' + dayLabel(vnDay(p.gift_until)) : '';
+    if (isStore(p)) {
+      return ['Trả tiền' + (p.until ? (p.will_renew === false ? ', hết ' : ', gia hạn ') + dayLabel(vnDay(p.until)) : ''),
+        from + (p.is_trial ? ', đang dùng thử' : '') + after];
+    }
+    if (!p.until) return ['Tặng, không thời hạn', from];
+    return ['Tặng, đến ' + dayLabel(vnDay(p.until)), from + ' · còn ' + daysUntil(p.until, now) + ' ngày'];
+  }
+
+  function actionLine(x) {
+    let text = ACTIONS[x.action] || x.action;
+    const d = x.detail || {};
+    if (x.action === 'grant_plus') text += d.days ? ' ' + d.days + ' ngày' + (d.until ? ', đến ' + dayLabel(vnDay(d.until)) : '') : ' không thời hạn';
+    return text;
+  }
+
+  function drawAccount(mine, d) {
+    const now = new Date();
+    const a = mine.row;
+    const box = $('acc-content');
+    box.replaceChildren();
+    if (d.suspended_until) $('acc-sub').append(' · ', chip('Đã khoá', 'off'));
+    const facts = document.createElement('dl');
+    facts.className = 'facts';
+    const fact = (label, value, small, cls) => {
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      if (cls) dd.className = cls;
+      if (value instanceof Node) dd.append(value); else dd.append(value);
+      if (small) dd.append(Object.assign(document.createElement('small'), { textContent: small }));
+      facts.append(dt, dd);
+    };
+    fact('Tham gia', dayLabel(vnDay(d.joined_at)), a.last_active_at ? 'hoạt động gần nhất ' + away(a.days_away).toLowerCase() : 'chưa hoạt động');
+    if (d.devices.length) {
+      const lines = div('');
+      d.devices.forEach((x, i) => {
+        const line = div('');
+        line.append([deviceNames(x.platform), x.app_version ? 'bản ' + x.app_version : 'bản cũ hơn 1.1.3'].filter(Boolean).join(', '));
+        line.append(Object.assign(document.createElement('small'), { textContent: 'báo về ' + vnStamp(x.updated_at) }));
+        if (i) line.className = 'mt4only';
+        lines.append(line);
+      });
+      fact(d.devices.length > 1 ? 'Máy (' + d.devices.length + ')' : 'Máy', lines);
+    } else fact('Máy', 'Không có máy nhận thông báo', '', 'warn');
+    fact('Widget', d.widget_key_at ? 'Đã dùng widget' : 'Chưa dùng', d.widget_key_at ? 'khoá widget từ ' + dayLabel(vnDay(d.widget_key_at)) : '');
+    if (d.country) fact('Nước', countryLabel(d.country), d.country_at ? 'lần cuối ' + dayLabel(vnDay(d.country_at)) : '');
+    fact('Email khôi phục',
+      d.recovery === 'verified' ? 'Đã xác minh' : d.recovery === 'unverified' ? 'Có nhưng chưa xác minh' : 'Chưa có',
+      d.recovery === 'verified' ? '' : 'quên mật khẩu thì không tự lấy lại được',
+      d.recovery === 'verified' ? 'fresh' : 'warn');
+    const [plus, plusSmall] = plusWords(d.plus, now);
+    fact('Plus', plus, plusSmall, d.plus && d.plus.running ? '' : 'muted');
+    if (Number(d.gifts_sent) || Number(d.gifts_received)) fact('Lì xì Plus', 'Đã tặng ' + fmt(d.gifts_sent) + ' · được tặng ' + fmt(d.gifts_received));
+    if (d.partner) fact('Người ấy', d.partner.username, d.partner.mutual ? 'đã chọn nhau' + (d.partner.since ? ', từ ' + dayLabel(d.partner.since) : '') : 'đã chọn, chờ người kia chọn lại');
+    const invite = [d.invited_by ? 'Vào qua lời mời của ' + d.invited_by : '', Number(d.invited) ? 'đã mời được ' + fmt(d.invited) + ' người' : ''].filter(Boolean);
+    if (invite.length) fact('Mời bạn', invite.join(', '));
+    const c = d.counts || {};
+    fact('Số liệu', fmt(c.friends) + ' bạn · ' + fmt(c.posts) + ' bài · ' + fmt(c.messages) + ' tin đã gửi',
+      fmt(c.posts_30d) + ' bài trong 30 ngày · ' + fmt(c.groups) + ' nhóm · ' + fmt(c.circles) + ' góc · ' + fmt(c.countdowns) + ' đếm ngày');
+    if (d.consents.length) {
+      const latest = d.consents.reduce((x, y) => (y.at > x.at ? y : x));
+      fact('Đồng ý', d.consents.map((x) => (PURPOSES[x.purpose] || x.purpose) + ': ' + (x.granted ? 'có' : 'không')).join(' · '),
+        'trả lời lần cuối ' + dayLabel(vnDay(latest.at)) + ', chính sách ' + latest.policy_version);
+    } else fact('Đồng ý', 'Chưa trả lời màn đồng ý', 'màn này có từ 1.1.7', 'muted');
+    box.append(facts);
+
+    box.append(Object.assign(document.createElement('h3'), { textContent: 'Báo cáo về người này' }));
+    if (d.reports_about.length) {
+      const ul = document.createElement('ul');
+      ul.className = 'hist';
+      d.reports_about.forEach((r) => {
+        const li = document.createElement('li');
+        const what = span((REASONS[r.reason] || r.reason) + ', do ' + (r.by || 'không rõ') + ' báo ');
+        what.append(r.reviewed_at ? chip('Đã xem', '') : chip('Chờ xem', 'new'));
+        li.append(what, span(dayLabel(vnDay(r.created_at)), 'when'));
+        ul.append(li);
+      });
+      box.append(ul);
+    } else box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Không có báo cáo nào.' }));
+    if (Number(d.reports_made)) box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Người này đã báo cáo ' + fmt(d.reports_made) + ' lần.' }));
+
+    if (d.actions.length) {
+      box.append(Object.assign(document.createElement('h3'), { textContent: 'Đã làm trên trang này' }));
+      const ul = document.createElement('ul');
+      ul.className = 'hist';
+      d.actions.forEach((x) => {
+        const li = document.createElement('li');
+        li.append(span(actionLine(x)), span(vnStamp(x.at), 'when'));
+        ul.append(li);
+      });
+      box.append(ul);
+    }
+    drawAccountActions(mine, d);
+  }
+
+  function drawAccountActions(mine, d) {
+    const box = $('acc-actions');
+    box.replaceChildren();
+    const p = d.plus;
+    const running = !!(p && p.running);
+    const button = (text, cls, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = text;
+      b.addEventListener('click', async () => {
+        accError('');
+        box.querySelectorAll('button, select').forEach((x) => { x.disabled = true; });
+        try { await run(); } finally { box.querySelectorAll('button, select').forEach((x) => { x.disabled = false; }); }
+      });
+      return b;
+    };
+    if (isStore(p) && running) {
+      box.append(span('Đang trả tiền Plus qua ' + STORES[p.source] + ': không tặng hay dừng ở đây.', 'said'));
+    } else if (!(running && !p.until)) {
+      const pick = div('plus-pick');
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'Tặng Plus trong bao lâu');
+      [['7', '7 ngày'], ['30', '30 ngày'], ['90', '3 tháng'], ['365', '1 năm'], ['', 'Không thời hạn']].forEach(([v, t]) => {
+        select.append(Object.assign(document.createElement('option'), { value: v, textContent: t }));
+      });
+      select.value = '30';
+      pick.append(select, button(running ? 'Tặng thêm Plus' : 'Tặng Plus', 'primary', () => givePlus(mine, d, select.value ? Number(select.value) : null)));
+      box.append(pick);
+    }
+    if (running && !isStore(p)) box.append(button('Dừng Plus', 'danger', () => stopPlus(mine, d)));
+    const off = !!d.suspended_until;
+    box.append(button(off ? 'Mở khoá tài khoản' : 'Khoá tài khoản', off ? '' : 'danger', async () => {
+      if (await setSuspended({ id: d.id, username: d.username }, !off, null, accError, 'acc-done')) await afterAccountChange(mine);
+    }));
+  }
+
+  async function givePlus(mine, d, days) {
+    const name = d.username;
+    const p = d.plus;
+    const base = p && p.running && p.until ? new Date(p.until) : new Date();
+    const until = days ? new Date(base.getTime() + days * 864e5) : null;
+    const length = days ? (days === 365 ? '1 năm' : days === 90 ? '3 tháng' : days + ' ngày') : 'không thời hạn';
+    const ask = 'Tặng Plus ' + length + ' cho ' + name + '?\n\n'
+      + (until ? (p && p.running ? 'Cộng vào gói đang chạy: đến ' : 'Tính từ hôm nay: đến ') + dayLabel(vnDay(until.toISOString())) + '.' : 'Không có ngày hết hạn, đến khi bấm "Dừng Plus".')
+      + ' Không ai được báo.';
+    if (!confirm(ask)) return;
+    await plusCall(mine, { userId: d.id, action: 'grant', days }, (body) => 'Đã tặng Plus cho ' + name + (body.until ? ', đến ' + dayLabel(vnDay(body.until)) : ', không thời hạn') + '.');
+  }
+
+  async function stopPlus(mine, d) {
+    if (!confirm('Dừng Plus của ' + d.username + ' ngay?\n\nHọ mất các tính năng Plus từ lần mở app tới. Không ai được báo; tặng lại được bất cứ lúc nào.')) return;
+    await plusCall(mine, { userId: d.id, action: 'stop' }, () => 'Đã dừng Plus của ' + d.username + '.');
+  }
+
+  async function plusCall(mine, payload, words) {
+    try {
+      const res = await signedCall('/accounts/plus', { method: 'POST', body: JSON.stringify(payload) });
+      if (!res) { closeSheets(); return; }
+      if (!res.ok) {
+        accError(message(res.body));
+        if (res.status === 409) await afterAccountChange(mine);
+        return;
+      }
+      done('acc-done', words(res.body));
+      await afterAccountChange(mine);
+    } catch {
+      accError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    }
+  }
+
+  // After a change: the numbers again, and this account as it is now.
+  async function afterAccountChange(mine) {
+    await load();
+    if (accountOpen !== mine || !$('account-sheet').open || !data) return;
+    const row = data.view.find((x) => x.id === mine.id) || mine.row;
+    const error = $('acc-error').hidden ? '' : $('acc-error').textContent;
+    await openAccount(row);
+    if (error) accError(error);
+  }
+
+  $('acc-close').addEventListener('click', () => $('account-sheet').close());
+  $('account-sheet').addEventListener('click', (e) => { if (e.target === $('account-sheet')) $('account-sheet').close(); });
+  $('account-sheet').addEventListener('close', () => { accountOpen = null; $('acc-content').replaceChildren(); $('acc-actions').replaceChildren(); });
+
 
   load();
 })();
