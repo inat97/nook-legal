@@ -17,13 +17,19 @@
 # The watch is watched too: /health keeps when it last came (outside_watch),
 # and two hours without it is pushed to the phone as a late job. GitHub turns
 # a public repository's schedule off after 60 days with no commit; turn it
-# back on under Actions → Canh máy chủ Nook.
+# back on under Actions → Canh máy chủ Nook. Shown there as active and still
+# never run on its schedule (12-11: five hours without one, a disable and
+# enable did not help), the next step is a commit that changes the cron, as
+# on 12-12.
+#
+# Off the round minutes: GitHub drops scheduled runs first at :00, when
+# everyone's are due.
 
 name: Canh máy chủ Nook
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3-59/10 * * * *'
   workflow_dispatch:
 
 permissions:
