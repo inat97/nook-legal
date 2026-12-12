@@ -164,6 +164,11 @@
   .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 5px; }
   .bar.anon i { background: var(--accent2); }
+  /* "Gửi ảnh, nhận Plus": the pause on one side, the last day on the other. */
+  .pd-tools { padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .pd-end { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; font-size: 14px; }
+  .pd-end label { color: var(--muted); }
+  .pd-end input { min-height: 38px; }
   #cohorts td:first-child { white-space: nowrap; }
   #cohorts tr.total td { font-weight: 600; }
   #cohorts .dash, #cohorts-m .dash { color: var(--muted); }
@@ -260,6 +265,9 @@
     .funnel { padding: 12px 14px; gap: 10px; }
     .step { grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; }
     .step .bar { grid-column: 1 / -1; grid-row: 2; }
+    .pd-end { width: 100%; }
+    .pd-end label { flex: 1 1 100%; }
+    .pd-end input { flex: 1; min-width: 0; }
     .tablewrap { display: none; }
     .mlist { display: block; }
     .scroll.tall { max-height: none; }

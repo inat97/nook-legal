@@ -92,6 +92,9 @@ jobs:
               'locket-purge-cron-history': 'Dọn nhật ký',
               'christmas-2026-announce': 'Báo chiến dịch Giáng sinh',
               'christmas-2026-pay': 'Trả thưởng Giáng sinh',
+              'photo-days-announce': 'Báo "Gửi ảnh, nhận Plus"',
+              'locket-forget-old-notifications': 'Dọn thông báo cũ',
+              'status-notes-expire': 'Dọn ghi chú 24 giờ',
             }
             const codeWords = (code) => code === '000' ? 'không kết nối được' : `mã ${code}`
             const words = (problem) => {

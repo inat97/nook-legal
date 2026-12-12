@@ -337,6 +337,7 @@
     if (tab === 'tong-quan') renderCharts();
     renderReports();
     renderCampaign(now);
+    renderPhotoDays(now, today);
     renderRetention(accounts, today);
     renderAccounts();
     renderPushes();
@@ -365,6 +366,7 @@
     if (waiting) items.push([fmt(waiting) + ' báo cáo chờ xem', 'bao-cao']);
     if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
     if (!$('campaign').hidden && $('campaign-line').classList.contains('bad')) items.push(['chiến dịch Giáng sinh', 'tang-truong']);
+    if (!$('photo-days').hidden && $('pd-line').classList.contains('bad')) items.push(['chương trình Gửi ảnh, nhận Plus', 'tang-truong']);
     const ending = Number($('plus-ending').dataset.soon || 0);
     if (ending) items.push([fmt(ending) + ' người hết Plus tặng trong 7 ngày tới', 'nguoi-dung']);
     const box = $('attention');
@@ -541,7 +543,7 @@
   // What was just done, said for a few seconds.
   let doneTimer = 0;
   const done = (id, text) => {
-    ['reports-done', 'accounts-done', 'acc-done'].forEach((x) => { $(x).hidden = true; });
+    ['reports-done', 'accounts-done', 'acc-done', 'pd-done'].forEach((x) => { $(x).hidden = true; });
     $(id).textContent = text;
     $(id).hidden = !text;
     clearTimeout(doneTimer);
@@ -774,12 +776,16 @@
     'locket-purge-cron-history': 'Dọn nhật ký',
     'christmas-2026-announce': 'Báo chiến dịch Giáng sinh',
     'christmas-2026-pay': 'Trả thưởng Giáng sinh',
+    'photo-days-announce': 'Báo "Gửi ảnh, nhận Plus"',
+    'locket-forget-old-notifications': 'Dọn thông báo cũ',
+    'status-notes-expire': 'Dọn ghi chú 24 giờ',
   };
   // What a schedule's own words leave out: both Christmas jobs unschedule
   // themselves when they are done (20261205000300).
   const JOB_NOTES = {
     'christmas-2026-announce': 'một lần',
     'christmas-2026-pay': 'đến 03/01',
+    'photo-days-announce': 'một lần',
   };
   const pad2 = (n) => String(n).padStart(2, '0');
   // pg_cron's schedule (GMT) in Vietnam's time. An older database sends no
@@ -796,7 +802,8 @@
       else if (isDated(s)) {
         const t = new Date(Date.UTC(2026, f[3] - 1, f[2], f[1] + 7, f[0]));
         plan = 'Ngày ' + pad2(t.getUTCDate()) + '/' + pad2(t.getUTCMonth() + 1) + ' lúc ' + pad2(t.getUTCHours()) + ':' + pad2(t.getUTCMinutes());
-      } else plan = s + ' (giờ GMT)';
+      } else if (/^\d+ \* \* \* \*$/.test(s)) plan = 'Mỗi giờ, phút ' + pad2(f[0]);
+      else plan = s + ' (giờ GMT)';
     }
     return note ? plan + ', ' + note : plan;
   }
@@ -1005,6 +1012,166 @@
       card.append(head, Object.assign(div('mmeta'), { textContent: 'Vào lúc ' + vnStamp(p.joined_at) + ' · ' + fmt(p.photos) + ' ảnh' }));
       list.append(card);
     });
+  }
+
+  // ---- "Gửi ảnh, nhận Plus" ----------------------------------------------
+  // What it gives, and the two things that steer it: a pause, and its last
+  // day (the server's admin_photo_days and admin_set_photo_days).
+  let pdTyped = false; // a last day picked and not saved: a reload keeps it
+  const pdError = (text) => { $('pd-error').textContent = text; $('pd-error').hidden = !text; };
+  const pdLastDay = (d) => (d.ends_at ? vnDay(new Date(new Date(d.ends_at).getTime() - 1).toISOString()) : null);
+  // The opening push while it is still to go, as pg_cron has it.
+  const pdAnnounceJob = () => ((data.server && data.server.jobs) || []).find((j) => j.name === 'photo-days-announce');
+
+  function pdState(d, now) {
+    const t = (iso) => new Date(iso).getTime(), at = now.getTime();
+    if (d.ends_at && at >= t(d.ends_at)) return 'ended';
+    if (d.paused_at) return 'paused';
+    return at < t(d.starts_at) ? 'before' : 'running';
+  }
+
+  function renderPhotoDays(now, today) {
+    const d = data.photoDays;
+    // An older server sends none; null is one that could not read it.
+    $('photo-days').hidden = d === undefined;
+    $('pd-body').hidden = !d;
+    $('pd-changed').hidden = true;
+    if (!d) {
+      $('pd-line').textContent = 'Chưa đọc được số liệu của chương trình. Tải lại sau ít phút.';
+      $('pd-line').className = 'small flush warn';
+      return;
+    }
+    const state = pdState(d, now), last = pdLastDay(d), starts = vnDay(d.starts_at);
+    const notYet = now < new Date(d.starts_at);
+    const until = last ? ' đến hết ' + dayLabel(last) : ', chưa đặt ngày dừng';
+    let text, cls = '';
+    if (state === 'ended') {
+      text = 'Đã kết thúc sau ngày ' + dayLabel(last) + '. App không còn hiện phần này; Plus đã tặng vẫn là của người nhận.';
+    } else if (state === 'paused') {
+      text = 'Đang tạm dừng từ ' + vnStamp(d.paused_at) + '. '
+        + (notYet ? 'Nếu không bấm "Chạy lại" thì ngày ' + dayLabel(starts) + ' chương trình sẽ không bắt đầu.'
+          : 'Không ai được tặng thêm và app không hiện phần này.');
+      cls = 'warn';
+    } else {
+      text = state === 'before'
+        ? 'Chưa bắt đầu. Chạy từ ' + dayLabel(starts) + until + '.'
+        : 'Đang chạy' + until + '.';
+      const job = pdAnnounceJob();
+      if (d.announced_at) text += ' Đã báo cho ' + fmt(d.announced_to) + ' người lúc ' + vnStamp(d.announced_at) + '.';
+      else if (job) text += ' Thông báo mở đầu gửi cho mọi người: ' + planOf(job).toLowerCase() + '.';
+      else if (data.server && data.server.jobs) { text += ' Thông báo mở đầu chưa gửi và không có lịch gửi: bấm "Tạm dừng" rồi "Chạy lại" để xếp lại.'; cls = 'bad'; }
+    }
+    $('pd-line').textContent = text;
+    $('pd-line').className = 'small flush' + (cls ? ' ' + cls : '');
+
+    document.querySelectorAll('.pd-month').forEach((el) => { el.textContent = 'tháng ' + Number(d.month.slice(5)); });
+    $('pd-senders').textContent = fmt(d.senders);
+    $('pd-people').textContent = fmt(d.month_people);
+    $('pd-plus').textContent = fmt(d.total_plus_days);
+    $('pd-total').textContent = fmt(d.total_people);
+
+    const box = $('pd-rungs');
+    box.replaceChildren();
+    if (notYet) box.append(span('Chưa ai được tặng. Đây là số người đã gửi đủ ngày trong tháng ' + Number(d.month.slice(5)) + ', để ước lượng trước.', 'muted small'));
+    (d.rungs || []).forEach((r) => {
+      const row = div('step'), name = div(''), bar = div('bar'), n = div('n');
+      const small = (words) => Object.assign(document.createElement('small'), { textContent: words });
+      name.append('Đủ ' + fmt(r.days) + ' ngày', small('tặng ' + fmt(r.plus_days) + ' ngày Plus'));
+      const fill = document.createElement('i');
+      fill.style.width = d.senders ? Math.round((r.reached / d.senders) * 100) + '%' : '0';
+      bar.append(fill);
+      const b = document.createElement('b');
+      b.textContent = fmt(r.reached);
+      n.append(b, ' người');
+      const owed = r.reached - r.given;
+      if (!notYet && state !== 'ended' && owed > 0) n.append(small(fmt(owed) + ' chưa được cộng'));
+      row.append(name, bar, n);
+      box.append(row);
+    });
+
+    const toggle = $('pd-toggle'), paused = !!d.paused_at;
+    toggle.hidden = state === 'ended';
+    toggle.disabled = false;
+    toggle.textContent = paused ? 'Chạy lại' : 'Tạm dừng';
+    toggle.className = paused ? 'primary' : 'danger';
+    const input = $('pd-last');
+    input.min = starts > today ? starts : today;
+    input.max = shift(today, 366);
+    input.disabled = false;
+    if (!pdTyped) input.value = last || '';
+    pdSaveState();
+
+    const c = d.last_change;
+    $('pd-changed').hidden = !c;
+    if (c) {
+      const to = c.detail && c.detail.to;
+      const what = c.action === 'photo_days_pause' ? 'tạm dừng'
+        : c.action === 'photo_days_resume' ? 'chạy lại'
+        : 'đổi ngày dừng' + (to ? ' thành hết ' + dayLabel(pdLastDay({ ends_at: to })) : '');
+      $('pd-changed').textContent = 'Lần đổi gần nhất trên trang này: ' + what + ', lúc ' + vnStamp(c.at) + '.';
+    }
+  }
+
+  function pdSaveState() {
+    const input = $('pd-last'), d = data && data.photoDays;
+    $('pd-save').disabled = !d || !input.value || !input.checkValidity() || input.value === pdLastDay(d);
+  }
+  $('pd-last').addEventListener('input', () => { pdTyped = true; pdError(''); pdSaveState(); });
+
+  $('pd-toggle').addEventListener('click', () => {
+    const d = data && data.photoDays;
+    if (!d) return;
+    const now = new Date(), notYet = now < new Date(d.starts_at), starts = dayLabel(vnDay(d.starts_at));
+    if (!d.paused_at) {
+      if (!confirm('Tạm dừng "Gửi ảnh, nhận Plus"?\n\n'
+        + (notYet ? 'Nếu vẫn dừng đến ngày ' + starts + ' thì chương trình sẽ không bắt đầu.'
+          : 'Từ lúc này không ai được tặng thêm và phần này biến mất trong app. Plus đã tặng vẫn giữ nguyên.')
+        + ' Không ai được báo; bấm "Chạy lại" lúc nào cũng được.')) return;
+      pdCall({ action: 'pause' }, 'Đã tạm dừng chương trình.');
+      return;
+    }
+    const late = !notYet && !d.announced_at && !pdAnnounceJob();
+    if (!confirm('Chạy lại "Gửi ảnh, nhận Plus"?\n\n'
+      + (notYet ? 'Chương trình sẽ bắt đầu ngày ' + starts + ' như đã đặt.'
+        : 'App hiện lại phần này. Những ngày đã gửi ảnh trong lúc dừng vẫn được tính, nếu còn trong tháng này.')
+      + (late ? ' Thông báo mở đầu chưa gửi lần nào: sẽ gửi cho mọi người lúc 20:00 gần nhất.' : ''))) return;
+    pdCall({ action: 'resume' }, 'Chương trình đã chạy lại.');
+  });
+
+  $('pd-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = data && data.photoDays, day = $('pd-last').value;
+    if (!d || $('pd-save').disabled) return;
+    const was = pdLastDay(d), over = pdState(d, new Date()) === 'ended';
+    if (!confirm('Chạy đến hết ngày ' + dayLabel(day) + '?\n\n'
+      + (over ? (d.paused_at ? '' : 'Chương trình đã kết thúc sẽ chạy lại ngay. ')
+        : day === vnDay(new Date().toISOString()) ? 'Chương trình dừng lúc 0 giờ đêm nay. '
+        : was ? 'Đang đặt là hết ' + dayLabel(was) + '. ' : '')
+      + 'Trang trợ giúp của Nook có ghi ngày dừng, nên cần sửa cả trang đó.')) return;
+    pdCall({ action: 'end', lastDay: day }, 'Đã đổi: chạy đến hết ' + dayLabel(day) + '.');
+  });
+
+  async function pdCall(payload, words) {
+    pdError('');
+    $('pd-done').hidden = true;
+    ['pd-toggle', 'pd-last', 'pd-save'].forEach((id) => { $(id).disabled = true; });
+    try {
+      const res = await signedCall('/photo-days', { method: 'POST', body: JSON.stringify(payload) });
+      if (!res) return;
+      if (res.ok) {
+        pdTyped = false;
+        done('pd-done', words);
+      } else {
+        pdError(message(res.body));
+        // Changed from somewhere else: what is there now, not what was typed.
+        if (res.status === 409) pdTyped = false;
+      }
+      if (res.ok || res.status === 409) await load();
+    } catch {
+      pdError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      if (data) render();
+    }
   }
 
   // ---- do new people stay -----------------------------------------------

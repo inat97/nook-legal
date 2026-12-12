@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=c93cd3cdc9">
+<link rel="stylesheet" href="admin.css?v=8dcd4fa3d3">
 </head>
 <body>
 <div class="wrap">
@@ -238,6 +238,31 @@
         <p class="muted small flush">Theo đúng luật của chiến dịch: tài khoản vào qua link mời của một người bạn từ 15/12 đến hết 31/12 (giờ Việt Nam), đăng ít nhất một ảnh sau khi vào thì cả hai được 1 tháng Plus. Việc trả thưởng chạy mỗi tối 20:30 đến 03/01. Không tính tuantest và linhtest.</p>
       </section>
 
+      <section id="photo-days" hidden>
+        <h2>Gửi ảnh, nhận Plus</h2>
+        <p class="small flush" id="pd-line">—</p>
+        <div id="pd-body" class="stack12">
+          <div class="tiles tiles3">
+            <div class="card tile"><span class="label">Gửi ảnh <span class="pd-month">tháng này</span></span><span class="big" id="pd-senders">—</span><span class="sub">người</span></div>
+            <div class="card tile"><span class="label">Được tặng <span class="pd-month">tháng này</span></span><span class="big" id="pd-people">—</span><span class="sub">người</span></div>
+            <div class="card tile"><span class="label">Ngày Plus đã tặng</span><span class="big" id="pd-plus">—</span><span class="sub">cho <b id="pd-total">—</b> người, từ khi bắt đầu</span></div>
+          </div>
+          <div class="card funnel" id="pd-rungs"></div>
+          <div class="card pd-tools">
+            <button type="button" id="pd-toggle">Tạm dừng</button>
+            <form class="pd-end" id="pd-form">
+              <label for="pd-last">Chạy đến hết ngày</label>
+              <input type="date" id="pd-last" required>
+              <button type="submit" id="pd-save" disabled>Lưu</button>
+            </form>
+          </div>
+        </div>
+        <p class="error" id="pd-error" role="alert" hidden></p>
+        <p class="small fresh flush" id="pd-done" role="status" hidden></p>
+        <p class="muted small flush" id="pd-changed" hidden></p>
+        <p class="muted small flush">Ngày tính theo giờ Việt Nam. Không tính tài khoản thử; người có Plus không thời hạn không được tặng thêm nên không nằm trong số đủ mốc. Ai đủ mốc mà chưa được cộng sẽ nhận khi gửi ảnh tiếp hoặc mở trang Hồ sơ.</p>
+      </section>
+
       <section>
         <h2>Người mới có ở lại không</h2>
         <div class="card funnel" id="funnel"></div>
@@ -316,6 +341,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=08ef19de6f"></script>
+<script src="admin.js?v=6f86b6ce1d"></script>
 </body>
 </html>
