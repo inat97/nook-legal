@@ -2,7 +2,8 @@
 # .github/workflows/server-watch.yml (this file in the app repository is the
 # source; copy it over, never edit it there).
 #
-# Every 10 minutes (GitHub runs a schedule late, sometimes skips one) it asks:
+# Every 10 minutes a Cloudflare Worker (legal-site/watch-clock) starts it, and
+# it asks:
 #   - the api, reading the database: GET /api/app/version?platform=ios
 #   - the admin function's public /health: whether the jobs run on time, a
 #     job on a clock failed, pushes are stuck, the api's own calls answer
@@ -15,21 +16,16 @@
 # the phone's alert (admin_alerts_due) cannot.
 #
 # The watch is watched too: /health keeps when it last came (outside_watch),
-# and two hours without it is pushed to the phone as a late job. GitHub turns
-# a public repository's schedule off after 60 days with no commit; turn it
-# back on under Actions → Canh máy chủ Nook. Shown there as active and still
-# never run on its schedule (12-11: five hours without one, a disable and
-# enable did not help), the next step is a commit that changes the cron, as
-# on 12-12.
+# and two hours without it is pushed to the phone as a late job.
 #
-# Off the round minutes: GitHub drops scheduled runs first at :00, when
-# everyone's are due.
+# No schedule of GitHub's own: it never ran this once in its first twelve
+# hours (a disable and enable, then a new cron, did not help), and GitHub
+# turns a scheduled workflow off, for the Worker too, when a public
+# repository has had no commit for 60 days.
 
 name: Canh máy chủ Nook
 
 on:
-  schedule:
-    - cron: '3-59/10 * * * *'
   workflow_dispatch:
 
 permissions:

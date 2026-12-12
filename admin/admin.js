@@ -833,9 +833,9 @@
     watchLine.hidden = w === undefined;
     watchLine.className = 'small flush' + (quiet ? ' bad' : '');
     watchLine.textContent = w === undefined ? ''
-      : !w ? 'Canh từ bên ngoài (GitHub, khoảng 10 phút một lần): chưa chạy lần nào.'
-      : quiet ? 'Canh từ bên ngoài đã ngừng: lần cuối ' + vnStamp(w.seen_at) + '. Bật lại ở nook-legal → Actions → Canh máy chủ Nook.'
-      : 'Canh từ bên ngoài (GitHub, khoảng 10 phút một lần): lần cuối ' + vnStamp(w.seen_at) + ', ' + (w.ok ? 'thấy máy chủ ổn.' : 'thấy có vấn đề.');
+      : !w ? 'Canh từ bên ngoài (10 phút một lần): chưa chạy lần nào.'
+      : quiet ? 'Canh từ bên ngoài đã ngừng: lần cuối ' + vnStamp(w.seen_at) + '. Xem nook-watch-clock trên Cloudflare (hay gặp: token GitHub hết hạn), rồi nook-legal → Actions.'
+      : 'Canh từ bên ngoài (10 phút một lần): lần cuối ' + vnStamp(w.seen_at) + ', ' + (w.ok ? 'thấy máy chủ ổn.' : 'thấy có vấn đề.');
     if (q.stuck) problems.push(fmt(q.stuck) + ' thông báo bị kẹt từ ' + vnStamp(q.stuck_since));
     wrong.forEach((j) => problems.push((JOBS[j.name] || j.name) + ': ' + jobState(j)[0].toLowerCase()));
     if (c && !c.ok) problems.push(c.bad ? 'máy chủ không trả lời lần nào trong 1 giờ qua' : 'không có lần gọi nào trong 1 giờ qua');
