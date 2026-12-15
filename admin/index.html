@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=8dcd4fa3d3">
+<link rel="stylesheet" href="admin.css?v=fcfa66e2fe">
 </head>
 <body>
 <div class="wrap">
@@ -78,6 +78,29 @@
       <p class="small fresh flush" id="acc-done" role="status" hidden></p>
       <div class="acts start" id="acc-actions"></div>
     </div>
+  </dialog>
+
+  <!-- One kind of app error, marked: fixed in a build, or not the app's. -->
+  <dialog class="sheet" id="crash-sheet" aria-labelledby="crash-title">
+    <form class="sheet-body" id="crash-form" novalidate>
+      <div class="sheet-head">
+        <div><h2 id="crash-title">Đánh dấu lỗi</h2><p class="muted small" id="crash-sub"></p></div>
+        <button type="button" class="mini" id="crash-close">Đóng</button>
+      </div>
+      <p class="said" id="crash-kind"></p>
+      <fieldset class="choices">
+        <legend class="muted small">Lỗi này</legend>
+        <label><input type="radio" name="crash-status" value="fixed"> Đã sửa ở bản
+          <input type="text" id="crash-fixed-in" inputmode="text" autocomplete="off" spellcheck="false" placeholder="1.1.9" aria-label="Bản đã sửa"></label>
+        <label><input type="radio" name="crash-status" value="not_a_bug"> Không phải lỗi app</label>
+        <label><input type="radio" name="crash-status" value=""> Chưa xem (bỏ đánh dấu)</label>
+      </fieldset>
+      <p class="muted small flush">Đã sửa: báo cáo từ bản đó trở đi hiện đỏ là lỗi quay lại. Bản có thể là 1.1.9, 1.1.9+66 hoặc 1.1.8+56 vá 6.</p>
+      <label class="field">Ghi chú (không bắt buộc)
+        <textarea id="crash-note" rows="3" maxlength="300" placeholder="Vì sao, đã xem ở đâu"></textarea></label>
+      <p class="error" id="crash-error" role="alert" hidden></p>
+      <div class="acts start"><button type="submit" class="primary" id="crash-save">Lưu</button></div>
+    </form>
   </dialog>
 
   <main class="stack28" id="main" hidden>
@@ -307,11 +330,11 @@
           <h2>Lỗi app gửi về</h2>
           <button type="button" class="mini" id="crashes-all" hidden></button>
         </div>
-        <p class="muted small flush" id="crashes-note">30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng.</p>
+        <p class="muted small flush" id="crashes-note">30 ngày qua, gộp theo phiên bản, máy và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng.</p>
         <div class="card mlist" id="crashes-m"></div>
         <div class="card scroll tall tablewrap">
           <table>
-            <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead>
+            <thead><tr><th>Phiên bản</th><th>Lỗi</th><th class="num">Số lần</th><th>Lần cuối</th><th>Trạng thái</th></tr></thead>
             <tbody id="crashes"></tbody>
           </table>
         </div>
@@ -341,6 +364,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=6f86b6ce1d"></script>
+<script src="admin.js?v=e5f31caaea"></script>
 </body>
 </html>

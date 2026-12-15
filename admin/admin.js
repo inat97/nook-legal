@@ -365,6 +365,8 @@
     const items = [];
     if (waiting) items.push([fmt(waiting) + ' báo cáo chờ xem', 'bao-cao']);
     if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
+    if (crashTodo.back) items.push([fmt(crashTodo.back) + ' lỗi app quay lại', 'he-thong']);
+    if (crashTodo.fresh) items.push([fmt(crashTodo.fresh) + ' loại lỗi app chưa xem', 'he-thong']);
     if (!$('campaign').hidden && $('campaign-line').classList.contains('bad')) items.push(['chiến dịch Giáng sinh', 'tang-truong']);
     if (!$('photo-days').hidden && $('pd-line').classList.contains('bad')) items.push(['chương trình Gửi ảnh, nhận Plus', 'tang-truong']);
     const ending = Number($('plus-ending').dataset.soon || 0);
@@ -728,7 +730,7 @@
     }
   }
 
-  const closeSheets = () => ['report-sheet', 'account-sheet'].forEach((id) => { if ($(id).open) $(id).close(); });
+  const closeSheets = () => ['report-sheet', 'account-sheet', 'crash-sheet'].forEach((id) => { if ($(id).open) $(id).close(); });
   $('sheet-close').addEventListener('click', () => $('report-sheet').close());
   // A tap on the dimmed page closes it too.
   $('report-sheet').addEventListener('click', (e) => { if (e.target === $('report-sheet')) $('report-sheet').close(); });
@@ -1491,6 +1493,77 @@
   let allCrashes = false;
   $('crashes-all').addEventListener('click', () => { allCrashes = !allCrashes; if (data) renderCrashes(); });
 
+  // Where in the app an error came from, worded: Flutter's own handler and
+  // the zone's name no place, and an error they catch was not handled.
+  const PLACES = {
+    "Instance of 'DiagnosticsProperty<void>'": 'Lỗi chưa được bắt (Flutter)',
+    'Uncaught zone error': 'Lỗi chưa được bắt',
+  };
+  const placeOf = (c) => PLACES[c.context] || c.context || 'Không rõ chỗ';
+  const PLATFORMS = { ios: 'iPhone', android: 'Android', api: 'Máy chủ' };
+  const platformOf = (c) => PLATFORMS[c.platform] || c.platform || 'Không rõ máy';
+  // A build as numbers to compare: version, build, Shorebird patch ("1.1.8+56
+  // vá 6"). What a fix's build leaves out counts as 0, so 1.1.9+66 is 1.1.9
+  // or later, and 1.1.8+56 with no patch is before 1.1.8+56 vá 6.
+  const buildParts = (v) => {
+    const m = /(\d+)\.(\d+)(?:\.(\d+))?(?:\+(\d+))?(?:\s*vá\s*(\d+))?/.exec((v || '').normalize('NFC'));
+    return m ? m.slice(1).map((x) => Number(x || 0)) : null;
+  };
+  const atOrAfter = (v, fix) => {
+    const a = buildParts(v), b = buildParts(fix);
+    if (!a || !b) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+    return true;
+  };
+  // The same as the admin function and the table.
+  const FIXED_IN = /^\d{1,3}(\.\d{1,3}){1,2}(\+\d{1,5})?( vá \d{1,3})?$/;
+  // 'back': marked fixed, yet sent by that build or a later one; 'new': not
+  // marked; 'fixed' and 'known' (not the app's): marked, drawn faded, last.
+  const crashState = (c) => {
+    const m = c.mark;
+    if (!m) return 'new';
+    if (m.status === 'fixed') return atOrAfter(c.app_version, m.fixed_in) ? 'back' : 'fixed';
+    return 'known';
+  };
+  const STATE_ORDER = { back: 0, new: 1, fixed: 2, known: 2 };
+  const sameKind = (a, b) => a.platform === b.platform && a.context === b.context && a.kind === b.kind;
+  // Kinds of error in versions still in use that want looking at, for "Cần xem".
+  let crashTodo = { back: 0, fresh: 0 };
+
+  function crashChip(c, state) {
+    const box = div('');
+    if (state === 'new') box.append(chip('Chưa xem', 'soon'));
+    else if (state === 'back') box.append(chip('Lỗi quay lại', 'off'), Object.assign(div('done'), { textContent: 'Đã đánh dấu sửa ở ' + c.mark.fixed_in }));
+    else if (state === 'fixed') box.append(chip('Đã sửa ở ' + c.mark.fixed_in, 'paid'));
+    else box.append(chip('Không phải lỗi app', ''));
+    return box;
+  }
+
+  function crashButton(c, state) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini';
+    b.textContent = state === 'new' ? 'Đánh dấu' : 'Sửa';
+    b.addEventListener('click', () => openCrash(c));
+    return b;
+  }
+
+  // What the error is: where in the app, on which phones, the message, and
+  // the mark's note with what came after it.
+  function crashWhat(c, state) {
+    const box = div('cwhat');
+    if (data.crashMarks) box.append(Object.assign(div('cplace'), { textContent: placeOf(c) + ' · ' + platformOf(c) }));
+    box.append(Object.assign(div('mkind'), { textContent: c.kind }));
+    if (c.mark && c.mark.note) box.append(Object.assign(div('cnote'), { textContent: c.mark.note }));
+    const after = Number(c.since_mark || 0);
+    if (c.mark && after) {
+      box.append(Object.assign(div('cnote' + (state === 'back' ? ' bad' : '')), {
+        textContent: '+' + fmt(after) + ' lần từ khi đánh dấu ngày ' + dayLabel(vnDay(c.mark.marked_at)),
+      }));
+    }
+    return box;
+  }
+
   function renderCrashes() {
     const body = $('crashes'), list = $('crashes-m');
     body.replaceChildren();
@@ -1501,16 +1574,23 @@
       .filter((a) => a.version && a.version_at && now - new Date(a.version_at) <= IN_USE_DAYS * 864e5)
       .map((a) => a.version);
     const inUse = (v) => v !== 'unknown' && (versionRank(v) >= latest || opened.some((label) => covers(label, v)));
-    const shown = allCrashes ? data.crashes : data.crashes.filter((c) => inUse(c.app_version));
-    const hiddenTimes = data.crashes.filter((c) => !shown.includes(c)).reduce((n, c) => n + Number(c.count), 0);
+    const live = data.crashes.filter((c) => inUse(c.app_version));
+    // Counted by kind, not by version: one kind in two builds is one to look at.
+    const kinds = (state) => new Set(live.filter((c) => crashState(c) === state).map((c) => [c.platform, c.context, c.kind].join('\u0000'))).size;
+    crashTodo = data.crashMarks ? { back: kinds('back'), fresh: kinds('new') } : { back: 0, fresh: 0 };
+    const shown = (allCrashes ? data.crashes.slice() : live)
+      .sort((a, b) => (data.crashMarks ? STATE_ORDER[crashState(a)] - STATE_ORDER[crashState(b)] : 0)
+        || String(b.last_at).localeCompare(String(a.last_at)));
+    const hiddenTimes = data.crashes.filter((c) => !inUse(c.app_version)).reduce((n, c) => n + Number(c.count), 0);
     const toggle = $('crashes-all');
     toggle.hidden = !allCrashes && !hiddenTimes;
     toggle.textContent = allCrashes ? 'Chỉ hiện bản còn người dùng' : 'Hiện cả bản cũ (' + fmt(hiddenTimes) + ' lần)';
-    $('crashes-note').textContent = '30 ngày qua, gộp theo phiên bản và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. '
+    $('crashes-note').textContent = '30 ngày qua, gộp theo phiên bản, máy và loại lỗi. Phần lớn là lỗi mạng hoặc link ảnh hết hạn mà app đã tự xử lý, không phải app bị văng. '
       + 'Lỗi của bản đang bán trên App Store (' + LATEST + ') có viền đỏ; bản số cao hơn là bản thử (TestFlight, Google Play nội bộ).'
+      + (data.crashMarks ? ' Lỗi đã đánh dấu nằm cuối và mờ đi; lỗi đã sửa mà vẫn đến từ bản sửa hoặc mới hơn hiện "Lỗi quay lại".' : '')
       + (allCrashes ? '' : ' Đang ẩn các bản không còn tài khoản nào mở trong ' + IN_USE_DAYS + ' ngày qua.');
     if (!shown.length) {
-      return emptyRow(body, list, data.crashes.length ? 'Các bản còn người dùng không gửi lỗi nào trong 30 ngày qua.' : 'Không có lỗi nào trong 30 ngày qua.', 4);
+      return emptyRow(body, list, data.crashes.length ? 'Các bản còn người dùng không gửi lỗi nào trong 30 ngày qua.' : 'Không có lỗi nào trong 30 ngày qua.', 5);
     }
     const label = (v, card) => {
       if (v === 'unknown') return card ? chip('Không rõ bản', '') : 'Không rõ';
@@ -1520,19 +1600,100 @@
       return card ? chip(v, '') : v;
     };
     shown.forEach((c) => {
-      const card = div('mcard');
+      const state = crashState(c);
+      const faded = data.crashMarks && (state === 'fixed' || state === 'known');
+      const card = div('mcard' + (faded ? ' dim' : '') + (data.crashMarks && state === 'back' ? ' back' : ''));
       const head = div('mrow');
       head.append(label(c.app_version, true), span(fmt(c.count) + ' lần · ' + dayLabel(vnDay(c.last_at)), 'mmeta'));
-      card.append(head, Object.assign(div('mkind'), { textContent: c.kind }));
+      card.append(head, crashWhat(c, state));
+      if (data.crashMarks) {
+        const acts = div('acts');
+        acts.append(crashChip(c, state), crashButton(c, state));
+        card.append(acts);
+      }
       list.append(card);
       const tr = document.createElement('tr');
+      if (faded) tr.className = 'dim';
+      else if (data.crashMarks && state === 'back') tr.className = 'back';
       cell(tr, label(c.app_version, false));
-      cell(tr, c.kind, 'msg');
+      cell(tr, crashWhat(c, state), 'msg');
       cell(tr, fmt(c.count), 'num');
-      cell(tr, dayLabel(vnDay(c.last_at)));
+      cell(tr, dayLabel(vnDay(c.last_at)), 'nowrap');
+      if (data.crashMarks) {
+        const acts = div('cstate');
+        acts.append(crashChip(c, state), crashButton(c, state));
+        cell(tr, acts);
+      } else {
+        cell(tr, '—', 'muted');
+      }
       body.append(tr);
     });
   }
+
+  // ---- marking one kind of error -------------------------------------------
+  let crashOpen = null;
+  const crashError = (text) => { $('crash-error').textContent = text; $('crash-error').hidden = !text; };
+
+  function openCrash(c) {
+    crashOpen = c;
+    const m = c.mark;
+    $('crash-sub').textContent = placeOf(c) + ' · ' + platformOf(c) + ' · ' + c.app_version;
+    $('crash-kind').textContent = c.kind;
+    document.querySelectorAll('input[name="crash-status"]').forEach((r) => {
+      r.checked = m ? r.value === m.status : false;
+    });
+    $('crash-fixed-in').value = (m && m.fixed_in) || '';
+    $('crash-fixed-in').placeholder = LATEST;
+    $('crash-note').value = (m && m.note) || '';
+    crashError('');
+    $('crash-save').disabled = false;
+    $('crash-sheet').showModal();
+  }
+
+  $('crash-close').addEventListener('click', () => $('crash-sheet').close());
+  $('crash-sheet').addEventListener('click', (e) => { if (e.target === $('crash-sheet')) $('crash-sheet').close(); });
+  $('crash-sheet').addEventListener('close', () => { crashOpen = null; });
+  // Typing the build means it was fixed there.
+  $('crash-fixed-in').addEventListener('input', () => {
+    document.querySelector('input[name="crash-status"][value="fixed"]').checked = true;
+    crashError('');
+  });
+  $('crash-form').addEventListener('change', () => crashError(''));
+
+  $('crash-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const c = crashOpen;
+    if (!c) return;
+    const picked = document.querySelector('input[name="crash-status"]:checked');
+    if (!picked) { crashError('Chọn một trong ba.'); return; }
+    const status = picked.value || null;
+    // "va" for "vá", as a keyboard without marks gives it.
+    const fixedIn = $('crash-fixed-in').value.normalize('NFC').trim().replace(/\s+v[aá]\s*(\d)/i, ' vá $1');
+    if (status === 'fixed' && !FIXED_IN.test(fixedIn)) {
+      crashError('Ghi bản đã sửa như 1.1.9, 1.1.9+66 hoặc 1.1.8+56 vá 6.');
+      $('crash-fixed-in').focus();
+      return;
+    }
+    crashError('');
+    $('crash-save').disabled = true;
+    try {
+      const r = await signedCall('/crashes/mark', {
+        method: 'POST',
+        body: JSON.stringify({ platform: c.platform, context: c.context, kind: c.kind, status, fixedIn, note: $('crash-note').value }),
+      });
+      if (!r) { closeSheets(); return; }
+      if (!r.ok) { crashError(message(r.body)); return; }
+      // Every build's row of this kind carries the one mark.
+      data.crashes.forEach((x) => { if (sameKind(x, c)) { x.mark = r.body.mark; x.since_mark = 0; } });
+      $('crash-sheet').close();
+      renderCrashes();
+      renderAttention();
+    } catch {
+      crashError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      $('crash-save').disabled = false;
+    }
+  });
 
   // ---- which features are used -------------------------------------------
   // The server's keys (admin_features), worded, and the release each came
