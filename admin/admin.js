@@ -347,6 +347,7 @@
     renderAppEvents();
     renderRecovery(real);
     renderPlusEnding(accounts, now);
+    renderDrives(now);
     renderAttention();
     // An account open in its sheet is drawn from the list too.
     if (accountOpen && $('account-sheet').open) {
@@ -357,6 +358,49 @@
 
   // What wants looking at, on the overview and on the tabs' names: reports
   // waiting, a server in trouble, a campaign whose announcement did not go.
+  // What is running for growth, one line on the overview: the campaigns
+  // and "Gửi ảnh, nhận Plus" were only to be found down Tăng trưởng.
+  function renderDrives(now) {
+    const items = [];
+    (data.campaigns || []).forEach((c) => {
+      const name = say(c.invite_title) || c.id;
+      if (c.state === 'running') {
+        items.push([name, ' (đến hết ' + dayLabel(lastDayOf(c.ends_at)) + ') — ' + fmt(c.joined) + ' người vào qua link, '
+          + fmt(c.paid_people) + ' người đã nhận Plus']);
+      } else if (c.state === 'paying') {
+        items.push([name, ' — hết hạn mời, chờ ảnh đến hết ' + dayLabel(lastDayOf(c.photo_by)) + ', '
+          + fmt(c.paid_people) + ' người đã nhận Plus']);
+      } else if (c.state === 'upcoming' && new Date(c.starts_at) - now < 7 * 864e5) {
+        items.push([name, ' — bắt đầu ' + dayLabel(vnDay(c.starts_at))]);
+      }
+    });
+    const d = data.photoDays;
+    if (d) {
+      const state = pdState(d, now), last = pdLastDay(d);
+      if (state === 'running') {
+        items.push(['Gửi ảnh, nhận Plus', (last ? ' (đến hết ' + dayLabel(last) + ')' : '') + ' — ' + fmt(d.month_people)
+          + ' người được tặng tháng ' + Number(d.month.slice(5))]);
+      } else if (state === 'before' && new Date(d.starts_at) - now < 7 * 864e5) {
+        items.push(['Gửi ảnh, nhận Plus', ' — bắt đầu ' + dayLabel(vnDay(d.starts_at))]);
+      } else if (state === 'paused' && now >= new Date(d.starts_at)) {
+        items.push(['Gửi ảnh, nhận Plus', ' — đang tạm dừng']);
+      }
+    }
+    const box = $('drives');
+    box.replaceChildren();
+    box.hidden = !items.length;
+    if (!items.length) return;
+    box.append('Đang chạy: ');
+    items.forEach(([name, rest], i) => {
+      if (i) box.append('; ');
+      const a = document.createElement('a');
+      a.href = '#tang-truong';
+      a.textContent = name;
+      box.append(a, rest);
+    });
+    box.append('.');
+  }
+
   function renderAttention() {
     const waiting = Number(data.reportsWaiting || 0);
     const unread = Number((data.feedback && data.feedback.waiting) || 0);
@@ -615,7 +659,7 @@
     $('feedback-line').textContent = rows.length
       ? fmt(rows.length) + ' góp ý · ' + fmt(said.waiting) + ' chưa đọc · ' +
         Object.keys(moods).map((m) => MOODS[m] + ' ' + fmt(moods[m])).join(' · ')
-      : 'Chưa có góp ý nào.';
+      : 'Góp ý gửi từ app (Cài đặt › Gửi góp ý, nút "Báo lỗi", câu hỏi trong bảng tin) hiện ở đây.';
     if (!rows.length) return emptyRow(body, list, 'Chưa có góp ý nào.', 8);
     rows.forEach((f) => {
       const mood = MOODS[f.mood] || '—';
@@ -889,6 +933,7 @@
     'photo-days-announce': 'Báo "Gửi ảnh, nhận Plus"',
     'locket-forget-old-notifications': 'Dọn thông báo cũ',
     'status-notes-expire': 'Dọn ghi chú 24 giờ',
+    'feedback-expire': 'Dọn góp ý cũ',
   };
   // What a schedule's own words leave out: both Christmas jobs unschedule
   // themselves when they are done (20261205000300).
@@ -1089,9 +1134,12 @@
     else if (c.state === 'paying') text = 'Đã hết hạn mời; ai đã vào vẫn được tính khi đăng ảnh đến hết ' + photos + '.';
     else text = 'Đã kết thúc.';
     if (c.announced_at) {
-      const queued = Number(c.announced), sent = Number(c.announce_sent);
-      text += ' Đã báo tới ' + fmt(Math.min(sent || queued, queued)) + ' người lúc ' + vnStamp(c.announced_at)
-        + (sent && queued > sent ? ' (' + fmt(queued - sent) + ' người chưa nhận được)' : '') + '.';
+      // Counted from the rows still queued: a deleted account takes its row
+      // along, so announced less sent is not who missed it.
+      const waiting = Number(c.announce_waiting || 0), failed = Number(c.announce_failed || 0);
+      const notes = [waiting ? fmt(waiting) + ' người đang chờ gửi' : '', failed ? fmt(failed) + ' người không nhận được' : ''].filter(Boolean);
+      text += ' Đã báo tới ' + fmt(c.announced) + ' người lúc ' + vnStamp(c.announced_at)
+        + (notes.length ? ' (' + notes.join(', ') + ')' : '') + '.';
     } else if (c.announce_at && c.state !== 'over' && c.state !== 'paying') {
       const hour = new Date(at + 7 * 3600e3).getUTCHours();
       if (at < t(c.announce_at)) text += ' Thông báo gửi cho mọi người lúc ' + vnStamp(c.announce_at) + '.';
@@ -1659,7 +1707,9 @@
     const box = document.createElement('span');
     box.append(fmt(total));
     const small = document.createElement('small');
-    small.textContent = Number(week || 0) ? '+' + fmt(week) + ' trong 7 ngày' : 'không có trong 7 ngày';
+    // Short, so the two columns leave the table inside a laptop's width.
+    small.textContent = Number(week || 0) ? '+' + fmt(week) + ' / 7 ngày' : '0 / 7 ngày';
+    small.title = Number(week || 0) ? fmt(week) + ' trong 7 ngày qua' : 'Không có trong 7 ngày qua';
     box.append(small);
     return box;
   };
@@ -1715,6 +1765,11 @@
   $('sort').addEventListener('change', () => { sortKey = ''; sortBy($('sort').value); });
   $('q').addEventListener('input', () => data && renderAccounts());
 
+  // Plus as a small chip, where it is: paid, given until a day, or given.
+  const plusChip = (a) => (a.plus === 'Trả tiền' ? chip('Plus trả tiền', 'paid')
+    : a.plus === 'Tặng' ? chip(a.plus_until ? 'Plus đến ' + dayLabel(vnDay(a.plus_until)).slice(0, 5) : 'Plus tặng', 'gift')
+    : null);
+
   function renderAccounts() {
     const g = $('group').value, q = fold($('q').value.trim());
     const rows = data.view
@@ -1738,25 +1793,32 @@
         off.append(chip('Đã khoá', 'off'), unsuspendButton(a));
         names.append(off);
       }
+      // Plus beside the name: a column of its own pushed the table past a
+      // laptop's width (eleven columns, 1425 points in 1086).
+      const plus = plusChip(a);
+      if (plus) names.querySelector('button, span')?.after(' ', plus);
       who.append(avatar(a), names);
       cell(tr, who);
       cell(tr, chip(a.group, REAL.includes(a.group) ? 'real' : ''));
-      cell(tr, a.version || '—', versionClass(a.version));
       cell(tr, away(a.days_away), a.active24 ? 'fresh' : a.active7 ? '' : 'away');
       cell(tr, dayLabel(a.joined));
       cell(tr, withWeek(a.posts, a.posts_7d), 'num');
       cell(tr, withWeek(a.messages, a.messages_7d), 'num');
       cell(tr, fmt(a.friends), 'num');
-      if (a.platform) cell(tr, deviceNames(a.platform)); else cell(tr, 'Không nhận thông báo', 'warn');
-      cell(tr, a.country ? countryLabel(a.country) : '—', a.country ? 'country' : 'muted');
-      cell(tr, a.plus === 'Trả tiền' ? chip('Trả tiền', 'paid')
-        : a.plus === 'Tặng' ? chip(a.plus_until ? 'Tặng, đến ' + dayLabel(vnDay(a.plus_until)) : 'Tặng, không hạn', 'gift')
-        : '—');
+      // The phone and the build in one column; the country is the line
+      // above the table (everyone has been in Vietnam).
+      const kit = div('kit');
+      kit.append(a.platform ? span(deviceNames(a.platform)) : Object.assign(span('Không có máy', 'warn'), { title: 'Không nhận được thông báo: chưa có máy nào đăng ký' }));
+      const build = document.createElement('small');
+      build.textContent = a.version ? 'bản ' + a.version : 'chưa rõ bản';
+      build.className = versionClass(a.version);
+      kit.append(build);
+      cell(tr, kit);
       body.append(tr);
     });
     if (!rows.length) {
       const tr = document.createElement('tr');
-      cell(tr, none, 'muted').colSpan = 11;
+      cell(tr, none, 'muted').colSpan = 8;
       body.append(tr);
     }
 
@@ -2161,7 +2223,24 @@
     const ver = soon.length ? FEATURE_SINCE[soon[0].key] : '';
     restLine('Chờ bản ' + ver + ' (chưa phát hành):', soon, 'rest-title');
     if (!body.children.length) emptyRow(body, list, 'Chưa có số.', 5);
+    featuresFold();
   }
+
+  // The ten most used, and the rest behind a button: all of them, 75 rows,
+  // put the campaigns under a screen and a half of table.
+  const FEATURES_SHOWN = 10;
+  let featuresOpen = false;
+  function featuresFold() {
+    const rows = [...$('features').children], cards = [...$('features-m').children];
+    const extra = Math.max(rows.length - FEATURES_SHOWN, 0);
+    rows.forEach((tr, i) => { tr.hidden = !featuresOpen && i >= FEATURES_SHOWN; });
+    cards.forEach((card, i) => { card.hidden = !featuresOpen && i >= FEATURES_SHOWN; });
+    const more = $('features-more');
+    more.hidden = extra === 0;
+    more.textContent = featuresOpen ? 'Thu gọn' : 'Xem thêm ' + fmt(extra) + ' dòng';
+    more.setAttribute('aria-expanded', String(featuresOpen));
+  }
+  $('features-more').addEventListener('click', () => { featuresOpen = !featuresOpen; featuresFold(); });
 
   // The app's anonymous counts, worded. A name the page does not know yet
   // shows as the app sent it.

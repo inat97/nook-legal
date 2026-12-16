@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=fa71df356c">
+<link rel="stylesheet" href="admin.css?v=bab9918048">
 </head>
 <body>
 <div class="wrap">
@@ -186,6 +186,7 @@
         <p class="lede flush"><b id="s-real">—</b> người dùng thật, <b id="s-active7">—</b> người hoạt động trong 7 ngày qua, <b id="s-paid">—</b> người trả tiền Plus.</p>
         <p class="health flush" id="health">—</p>
         <p class="attention flush" id="attention" hidden></p>
+        <p class="drives flush" id="drives" hidden></p>
       </div>
       <div class="tiles">
         <div class="card tile"><span class="label">Người dùng thật</span><span class="big" id="t-real">—</span><span class="sub">gồm <b id="t-own">—</b> tài khoản của bạn</span></div>
@@ -282,7 +283,7 @@
         <div class="card mlist" id="accounts-m"></div>
         <div class="card scroll tablewrap">
           <table>
-            <thead id="accounts-head"><tr><th data-sort="name">Tài khoản</th><th data-sort="group">Nhóm</th><th data-sort="version">Phiên bản</th><th data-sort="last">Hoạt động gần nhất</th><th data-sort="joined">Tham gia</th><th class="num" data-sort="posts">Bài</th><th class="num" data-sort="messages">Tin đã gửi</th><th class="num" data-sort="friends">Bạn bè</th><th data-sort="platform">Máy</th><th data-sort="country">Nước</th><th data-sort="plus">Plus</th></tr></thead>
+            <thead id="accounts-head"><tr><th data-sort="name">Tài khoản</th><th data-sort="group">Nhóm</th><th data-sort="last">Hoạt động gần nhất</th><th data-sort="joined">Tham gia</th><th class="num" data-sort="posts">Bài</th><th class="num" data-sort="messages">Tin đã gửi</th><th class="num" data-sort="friends">Bạn bè</th><th data-sort="version">Máy · bản</th></tr></thead>
             <tbody id="accounts"></tbody>
           </table>
         </div>
@@ -290,30 +291,6 @@
       </section>
     </div>
     <div class="panel stack28" id="p-tang-truong" hidden>
-      <section>
-        <h2>Tính năng được dùng</h2>
-        <p class="small flush" id="states">—</p>
-        <div class="card mlist" id="features-m"></div>
-        <div class="card scroll tablewrap">
-          <table>
-            <thead><tr><th>Tính năng</th><th class="num">Người dùng 7 ngày</th><th class="num">30 ngày</th><th class="num">Lượt 30 ngày</th><th>Lần cuối</th></tr></thead>
-            <tbody id="features"></tbody>
-          </table>
-        </div>
-        <p class="muted small flush" id="features-note">Đếm từ dữ liệu trên máy chủ, chỉ nhóm "Người dùng" (không gồm tài khoản của bạn và tài khoản thử). Số dưới cột 30 ngày là phần trăm trên những người dùng có hoạt động trong 30 ngày qua.</p>
-        <details id="app-events-box">
-          <summary>Trong app, không lên máy chủ (ẩn danh, 14 ngày)</summary>
-          <p class="mt6" id="app-events-note"></p>
-          <div class="card mlist" id="app-events-m"></div>
-          <div class="card scroll tall tablewrap">
-            <table>
-              <thead><tr><th>Việc</th><th class="num">Số lần</th><th class="num">Nhiều máy nhất trong một ngày</th></tr></thead>
-              <tbody id="app-events"></tbody>
-            </table>
-          </div>
-        </details>
-      </section>
-
       <section id="campaigns" hidden>
         <div class="sec-head">
           <h2>Chiến dịch mời bạn</h2>
@@ -349,6 +326,31 @@
         <p class="small fresh flush" id="pd-done" role="status" hidden></p>
         <p class="muted small flush" id="pd-changed" hidden></p>
         <p class="muted small flush">Ngày tính theo giờ Việt Nam. Không tính tài khoản thử; người có Plus không thời hạn không được tặng thêm nên không nằm trong số đủ mốc. Ai đủ mốc mà chưa được cộng sẽ nhận khi gửi ảnh tiếp hoặc mở trang Hồ sơ.</p>
+      </section>
+
+      <section>
+        <h2>Tính năng được dùng</h2>
+        <p class="small flush" id="states">—</p>
+        <div class="card mlist" id="features-m"></div>
+        <div class="card scroll tablewrap">
+          <table>
+            <thead><tr><th>Tính năng</th><th class="num">Người dùng 7 ngày</th><th class="num">30 ngày</th><th class="num">Lượt 30 ngày</th><th>Lần cuối</th></tr></thead>
+            <tbody id="features"></tbody>
+          </table>
+        </div>
+        <button type="button" class="mini more" id="features-more" aria-expanded="false" hidden></button>
+        <p class="muted small flush" id="features-note">Đếm từ dữ liệu trên máy chủ, chỉ nhóm "Người dùng" (không gồm tài khoản của bạn và tài khoản thử). Số dưới cột 30 ngày là phần trăm trên những người dùng có hoạt động trong 30 ngày qua.</p>
+        <details id="app-events-box">
+          <summary>Trong app, không lên máy chủ (ẩn danh, 14 ngày)</summary>
+          <p class="mt6" id="app-events-note"></p>
+          <div class="card mlist" id="app-events-m"></div>
+          <div class="card scroll tall tablewrap">
+            <table>
+              <thead><tr><th>Việc</th><th class="num">Số lần</th><th class="num">Nhiều máy nhất trong một ngày</th></tr></thead>
+              <tbody id="app-events"></tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section>
@@ -429,6 +431,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=a508709e78"></script>
+<script src="admin.js?v=7235d73ff7"></script>
 </body>
 </html>
