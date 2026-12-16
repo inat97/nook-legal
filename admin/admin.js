@@ -336,6 +336,7 @@
     renderHealth();
     if (tab === 'tong-quan') renderCharts();
     renderReports();
+    renderFeedback();
     renderCampaign(now);
     renderPhotoDays(now, today);
     renderRetention(accounts, today);
@@ -358,12 +359,14 @@
   // waiting, a server in trouble, a campaign whose announcement did not go.
   function renderAttention() {
     const waiting = Number(data.reportsWaiting || 0);
+    const unread = Number((data.feedback && data.feedback.waiting) || 0);
     const broken = $('health').classList.contains('broken');
-    $('tab-reports').hidden = !waiting;
-    $('tab-reports').textContent = waiting ? fmt(waiting) : '';
+    $('tab-reports').hidden = !(waiting + unread);
+    $('tab-reports').textContent = waiting + unread ? fmt(waiting + unread) : '';
     $('tab-system').hidden = !broken;
     const items = [];
     if (waiting) items.push([fmt(waiting) + ' báo cáo chờ xem', 'bao-cao']);
+    if (unread) items.push([fmt(unread) + ' góp ý chưa đọc', 'bao-cao']);
     if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
     if (crashTodo.back) items.push([fmt(crashTodo.back) + ' lỗi app quay lại', 'he-thong']);
     if (crashTodo.fresh) items.push([fmt(crashTodo.fresh) + ' loại lỗi app chưa xem', 'he-thong']);
@@ -535,6 +538,109 @@
       if ((r.actions || []).length) card.append(Object.assign(div('mmeta'), { textContent: r.actions.map(actionWords).join(' · ') }));
       if (r.note) card.append(Object.assign(div('mkind'), { textContent: r.note }));
       card.append(reportButtons(r));
+      list.append(card);
+    });
+  }
+
+  // ---- Góp ý ------------------------------------------------------------
+  const MOODS = { love: '😍 Thích', ok: '😐 Bình thường', meh: '😕 Chưa ưng' };
+  const SOURCES = { settings: 'Cài đặt', ask: 'Hỏi trong bảng tin', error: 'Báo lỗi' };
+
+  // The app's version, the phone and its system, and what the error said.
+  const sentWith = (f) => [
+    [f.platform === 'ios' ? 'iPhone' : f.platform === 'android' ? 'Android' : '', f.app_version || ''].filter(Boolean).join(' '),
+    f.device || '',
+  ].filter(Boolean).join(' · ') || '—';
+
+  function feedbackState(f) {
+    const box = div('');
+    box.append(f.reviewed_at ? chip('Đã đọc', '') : chip('Chưa đọc', 'new'));
+    if (f.contact) box.append(' ', chip(f.email ? 'Muốn được trả lời' : 'Muốn trả lời, chưa có email', f.email ? 'new' : 'off'));
+    return box;
+  }
+
+  // The words, then what the error said; the address to answer at, if asked.
+  function feedbackWords(f) {
+    const box = div('');
+    box.append(Object.assign(div('mkind'), { textContent: f.body || '(chỉ chọn cảm nhận)' }));
+    if (f.about) box.append(Object.assign(div('muted small'), { textContent: 'Lỗi: ' + f.about }));
+    if (f.email) {
+      const a = document.createElement('a');
+      a.href = 'mailto:' + encodeURIComponent(f.email) + '?subject=' + encodeURIComponent('Về góp ý của bạn cho Nook');
+      a.textContent = 'Trả lời ' + f.email;
+      a.className = 'small';
+      box.append(a);
+    }
+    return box;
+  }
+
+  function feedbackButton(f) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini';
+    b.textContent = f.reviewed_at ? 'Bỏ đánh dấu' : 'Đánh dấu đã đọc';
+    b.addEventListener('click', async () => {
+      const error = (text) => { $('feedback-error').textContent = text; $('feedback-error').hidden = !text; };
+      error('');
+      b.disabled = true;
+      try {
+        const res = await signedCall('/feedback/review', { method: 'POST', body: JSON.stringify({ id: f.id, reviewed: !f.reviewed_at }) });
+        if (!res) return;
+        if (!res.ok) { error(message(res.body)); return; }
+        const was = !!f.reviewed_at;
+        f.reviewed_at = res.body.reviewedAt;
+        if (data.feedback && was !== !!f.reviewed_at) data.feedback.waiting = Math.max(0, (data.feedback.waiting || 0) + (was ? 1 : -1));
+        render();
+      } catch {
+        error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      } finally {
+        b.disabled = false;
+      }
+    });
+    return b;
+  }
+
+  function renderFeedback() {
+    const body = $('feedback'), list = $('feedback-m');
+    body.replaceChildren();
+    list.replaceChildren();
+    const said = data.feedback;
+    if (!said) {
+      $('feedback-line').textContent = 'Chưa đọc được góp ý. Tải lại trang sau ít phút.';
+      return;
+    }
+    const rows = said.rows || [];
+    const moods = { love: 0, ok: 0, meh: 0 };
+    rows.forEach((f) => { if (f.mood in moods) moods[f.mood] += 1; });
+    $('feedback-line').textContent = rows.length
+      ? fmt(rows.length) + ' góp ý · ' + fmt(said.waiting) + ' chưa đọc · ' +
+        Object.keys(moods).map((m) => MOODS[m] + ' ' + fmt(moods[m])).join(' · ')
+      : 'Chưa có góp ý nào.';
+    if (!rows.length) return emptyRow(body, list, 'Chưa có góp ý nào.', 8);
+    rows.forEach((f) => {
+      const mood = MOODS[f.mood] || '—';
+      const who = (f.username || 'Không rõ') + (f.group && !REAL.includes(f.group) ? ' (' + f.group + ')' : '');
+      const from = SOURCES[f.source] || f.source;
+      const day = dayLabel(vnDay(f.created_at));
+      const tr = document.createElement('tr');
+      if (f.reviewed_at) tr.className = 'dim';
+      cell(tr, feedbackState(f));
+      cell(tr, mood);
+      cell(tr, feedbackWords(f), 'msg');
+      cell(tr, who);
+      cell(tr, from);
+      cell(tr, sentWith(f));
+      cell(tr, day);
+      cell(tr, feedbackButton(f), 'num');
+      body.append(tr);
+      const card = div('mcard' + (f.reviewed_at ? ' dim' : ''));
+      const head = div('mrow');
+      head.append(span(mood + ' · ' + who, 'mname'), feedbackState(f));
+      const meta = div('mmeta');
+      meta.textContent = from + ' · ' + sentWith(f) + ' · ' + day;
+      const acts = div('acts');
+      acts.append(feedbackButton(f));
+      card.append(head, meta, feedbackWords(f), acts);
       list.append(card);
     });
   }
@@ -1826,7 +1932,7 @@
     password_reset: 'Đặt lại mật khẩu',
     capture_taken: 'Chụp ảnh', capture_uploaded: 'Gửi ảnh xong', capture_failed: 'Gửi ảnh lỗi',
     capture_themes_opened: 'Mở bảng chủ đề camera', capture_timer_used: 'Dùng hẹn giờ chụp',
-    review_prompt_shown: 'Được mời đánh giá app', feed_refreshed: 'Tải lại bảng tin',
+    review_prompt_shown: 'Được mời đánh giá app', feedback_ask_shown: 'Được hỏi góp ý trong bảng tin', feed_refreshed: 'Tải lại bảng tin',
     gold_paywall_opened: 'Mở trang Plus', gold_purchase_success: 'Mua Plus', gold_purchase_failed: 'Mua Plus không được', gold_restored: 'Khôi phục Plus',
     gold_camera_theme_changed: 'Đổi chủ đề camera', gold_app_icon_changed: 'Đổi icon app', gold_library_upload: 'Gửi ảnh từ thư viện',
     gold_video_recorded: 'Quay video dài', gold_streak_restored: 'Mua lại chuỗi ngày',
