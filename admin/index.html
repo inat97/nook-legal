@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=fcfa66e2fe">
+<link rel="stylesheet" href="admin.css?v=fa71df356c">
 </head>
 <body>
 <div class="wrap">
@@ -100,6 +100,64 @@
         <textarea id="crash-note" rows="3" maxlength="300" placeholder="Vì sao, đã xem ở đâu"></textarea></label>
       <p class="error" id="crash-error" role="alert" hidden></p>
       <div class="acts start"><button type="submit" class="primary" id="crash-save">Lưu</button></div>
+    </form>
+  </dialog>
+
+  <!-- An invite campaign, made or changed: the database checks every rule. -->
+  <dialog class="sheet" id="campaign-sheet" aria-labelledby="cp-title">
+    <form class="sheet-body" id="cp-form" novalidate>
+      <div class="sheet-head">
+        <div><h2 id="cp-title">Chiến dịch mới</h2><p class="muted small" id="cp-sub"></p></div>
+        <button type="button" class="mini" id="cp-close">Đóng</button>
+      </div>
+      <div class="cp-grid">
+        <label class="field">Mã (chữ thường không dấu, số, dấu gạch)
+          <input type="text" id="cp-id" maxlength="40" autocomplete="off" spellcheck="false" placeholder="tet-2027" required></label>
+        <label class="field">Số ngày Plus mỗi bên
+          <input type="number" id="cp-reward" min="1" max="90" step="1" inputmode="numeric" required></label>
+        <label class="field">Ngày bắt đầu
+          <input type="date" id="cp-start" required></label>
+        <label class="field">Kết thúc hết ngày
+          <input type="date" id="cp-end" required></label>
+        <label class="field">Người được mời đăng ảnh đến hết ngày
+          <input type="date" id="cp-photo" required></label>
+      </div>
+      <fieldset class="cp-set">
+        <legend>Thẻ mời trong app <span class="muted small">(người mời đọc, thay cho "Mời 3 người bạn")</span></legend>
+        <label class="field"><span class="cp-lab">Tiêu đề tiếng Việt <span class="cp-count" data-for="cp-title-vi"></span></span>
+          <input type="text" id="cp-title-vi" maxlength="60" required></label>
+        <label class="field"><span class="cp-lab">Tiêu đề tiếng Anh <span class="cp-count" data-for="cp-title-en"></span></span>
+          <input type="text" id="cp-title-en" maxlength="70"></label>
+        <label class="field"><span class="cp-lab">Dòng tiếng Việt <span class="cp-count" data-for="cp-line-vi"></span></span>
+          <textarea id="cp-line-vi" rows="3" maxlength="140" required></textarea></label>
+        <label class="field"><span class="cp-lab">Dòng tiếng Anh <span class="cp-count" data-for="cp-line-en"></span></span>
+          <textarea id="cp-line-en" rows="3" maxlength="160"></textarea></label>
+      </fieldset>
+      <fieldset class="cp-set">
+        <legend>Trang mời <span class="muted small">(người được mời đọc khi mở link)</span></legend>
+        <p class="muted small flush">Viết {name} ở chỗ tên người mời; không biết tên thì trang ghi "người mời bạn". Để trống nếu trang không cần nói gì.</p>
+        <label class="field"><span class="cp-lab">Tiếng Việt <span class="cp-count" data-for="cp-page-vi"></span></span>
+          <textarea id="cp-page-vi" rows="3" maxlength="200"></textarea></label>
+        <label class="field"><span class="cp-lab">Tiếng Anh <span class="cp-count" data-for="cp-page-en"></span></span>
+          <textarea id="cp-page-en" rows="3" maxlength="220"></textarea></label>
+      </fieldset>
+      <fieldset class="cp-set" id="cp-push-set">
+        <legend>Thông báo cho mọi người <span class="muted small">(gửi một lần)</span></legend>
+        <p class="small flush warn" id="cp-announced" hidden></p>
+        <label class="field">Gửi lúc (giờ Việt Nam, 08:00–21:00; để trống là không gửi)
+          <input type="datetime-local" id="cp-announce" step="300"></label>
+        <label class="field"><span class="cp-lab">Tiêu đề tiếng Việt <span class="cp-count" data-for="cp-ptitle-vi"></span></span>
+          <input type="text" id="cp-ptitle-vi" maxlength="60"></label>
+        <label class="field"><span class="cp-lab">Tiêu đề tiếng Anh <span class="cp-count" data-for="cp-ptitle-en"></span></span>
+          <input type="text" id="cp-ptitle-en" maxlength="70"></label>
+        <label class="field"><span class="cp-lab">Nội dung tiếng Việt <span class="cp-count" data-for="cp-pbody-vi"></span></span>
+          <textarea id="cp-pbody-vi" rows="3" maxlength="180"></textarea></label>
+        <label class="field"><span class="cp-lab">Nội dung tiếng Anh <span class="cp-count" data-for="cp-pbody-en"></span></span>
+          <textarea id="cp-pbody-en" rows="3" maxlength="200"></textarea></label>
+      </fieldset>
+      <p class="muted small flush">Khi đã bắt đầu thì không đổi được ngày bắt đầu và số ngày Plus; thông báo đã gửi thì không sửa được. Phần thưởng cố định, nói trước, không bốc thăm.</p>
+      <p class="error" id="cp-form-error" role="alert" hidden></p>
+      <div class="acts start"><button type="submit" class="primary" id="cp-save">Lưu</button></div>
     </form>
   </dialog>
 
@@ -256,22 +314,16 @@
         </details>
       </section>
 
-      <section id="campaign" hidden>
-        <h2>Chiến dịch Giáng sinh</h2>
-        <p class="small flush" id="campaign-line">—</p>
-        <div class="tiles tiles3">
-          <div class="card tile"><span class="label">Vào qua link mời</span><span class="big" id="k-joined">—</span><span class="sub">từ 15/12 đến hết 31/12</span></div>
-          <div class="card tile"><span class="label">Đủ điều kiện</span><span class="big" id="k-eligible">—</span><span class="sub">đã đăng ảnh sau khi vào</span></div>
-          <div class="card tile"><span class="label">Đã nhận Plus</span><span class="big" id="k-paid">—</span><span class="sub">người, từ <b id="k-pairs">—</b> lời mời</span></div>
+      <section id="campaigns" hidden>
+        <div class="sec-head">
+          <h2>Chiến dịch mời bạn</h2>
+          <button type="button" class="primary mini" id="cp-new">Chiến dịch mới</button>
         </div>
-        <div class="card mlist" id="campaign-m"></div>
-        <div class="card scroll tall tablewrap">
-          <table>
-            <thead><tr><th>Người mời</th><th>Người được mời</th><th>Vào lúc</th><th class="num">Ảnh đã đăng</th><th>Plus</th></tr></thead>
-            <tbody id="campaign-rows"></tbody>
-          </table>
-        </div>
-        <p class="muted small flush">Theo đúng luật của chiến dịch: tài khoản vào qua link mời của một người bạn từ 15/12 đến hết 31/12 (giờ Việt Nam), đăng ít nhất một ảnh sau khi vào thì cả hai được 1 tháng Plus. Việc trả thưởng chạy mỗi tối 20:30 đến 03/01. Không tính tuantest và linhtest.</p>
+        <p class="small flush" id="cp-line">—</p>
+        <div class="stack12" id="cp-list"></div>
+        <p class="error" id="cp-error" role="alert" hidden></p>
+        <p class="small fresh flush" id="cp-done" role="status" hidden></p>
+        <p class="muted small flush">Mỗi chiến dịch: tài khoản mới vào qua link mời của một người bạn trong những ngày chạy (giờ Việt Nam) và đăng ít nhất một ảnh trước hạn thì cả hai được số ngày Plus đã đặt. Mỗi người được mời chỉ được tính một lần, dù có nhiều chiến dịch. Trả thưởng mỗi tối 20:30; giờ gửi thông báo đặt từ 08:00 đến 21:00 và thông báo đi trong vòng 5 phút. Không tính tuantest và linhtest. Mô tả và ảnh khi dán link mời vào tin nhắn không tự đổi: sửa CAMPAIGN trong invite-site/build.py rồi đăng lại trang mời.</p>
       </section>
 
       <section id="photo-days" hidden>
@@ -377,6 +429,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=fd673af615"></script>
+<script src="admin.js?v=a508709e78"></script>
 </body>
 </html>

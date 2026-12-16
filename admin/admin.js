@@ -337,7 +337,7 @@
     if (tab === 'tong-quan') renderCharts();
     renderReports();
     renderFeedback();
-    renderCampaign(now);
+    renderCampaigns(now);
     renderPhotoDays(now, today);
     renderRetention(accounts, today);
     renderAccounts();
@@ -370,7 +370,7 @@
     if (broken) items.push(['máy chủ có vấn đề', 'he-thong']);
     if (crashTodo.back) items.push([fmt(crashTodo.back) + ' lỗi app quay lại', 'he-thong']);
     if (crashTodo.fresh) items.push([fmt(crashTodo.fresh) + ' loại lỗi app chưa xem', 'he-thong']);
-    if (!$('campaign').hidden && $('campaign-line').classList.contains('bad')) items.push(['chiến dịch Giáng sinh', 'tang-truong']);
+    if (!$('campaigns').hidden && $('campaigns').dataset.bad) items.push(['chiến dịch mời bạn', 'tang-truong']);
     if (!$('photo-days').hidden && $('pd-line').classList.contains('bad')) items.push(['chương trình Gửi ảnh, nhận Plus', 'tang-truong']);
     const ending = Number($('plus-ending').dataset.soon || 0);
     if (ending) items.push([fmt(ending) + ' người hết Plus tặng trong 7 ngày tới', 'nguoi-dung']);
@@ -651,7 +651,7 @@
   // What was just done, said for a few seconds.
   let doneTimer = 0;
   const done = (id, text) => {
-    ['reports-done', 'accounts-done', 'acc-done', 'pd-done'].forEach((x) => { $(x).hidden = true; });
+    ['reports-done', 'accounts-done', 'acc-done', 'pd-done', 'cp-done'].forEach((x) => { $(x).hidden = true; });
     $(id).textContent = text;
     $(id).hidden = !text;
     clearTimeout(doneTimer);
@@ -836,7 +836,7 @@
     }
   }
 
-  const closeSheets = () => ['report-sheet', 'account-sheet', 'crash-sheet'].forEach((id) => { if ($(id).open) $(id).close(); });
+  const closeSheets = () => ['report-sheet', 'account-sheet', 'crash-sheet', 'campaign-sheet'].forEach((id) => { if ($(id).open) $(id).close(); });
   $('sheet-close').addEventListener('click', () => $('report-sheet').close());
   // A tap on the dimmed page closes it too.
   $('report-sheet').addEventListener('click', (e) => { if (e.target === $('report-sheet')) $('report-sheet').close(); });
@@ -884,6 +884,8 @@
     'locket-purge-cron-history': 'Dọn nhật ký',
     'christmas-2026-announce': 'Báo chiến dịch Giáng sinh',
     'christmas-2026-pay': 'Trả thưởng Giáng sinh',
+    'campaigns-announce': 'Báo chiến dịch mời bạn',
+    'campaigns-pay': 'Trả thưởng chiến dịch mời bạn',
     'photo-days-announce': 'Báo "Gửi ảnh, nhận Plus"',
     'locket-forget-old-notifications': 'Dọn thông báo cũ',
     'status-notes-expire': 'Dọn ghi chú 24 giờ',
@@ -904,6 +906,7 @@
     let plan;
     if (!s) plan = j.every_minute ? 'Mỗi phút' : 'Mỗi ngày';
     else if (s === '* * * * *') plan = 'Mỗi phút';
+    else if (s === '*/5 * * * *') plan = 'Mỗi 5 phút';
     else {
       const f = s.split(' ').map(Number);
       if (/^\d+ \d+ \* \* \*$/.test(s)) plan = 'Mỗi ngày ' + pad2((f[1] + 7) % 24) + ':' + pad2(f[0]);
@@ -1060,53 +1063,82 @@
     if (counts.get('')) box.append(' · ', span('chưa rõ ' + fmt(counts.get('')), 'muted nowrap'));
   }
 
-  // ---- Christmas 2026 ---------------------------------------------------
-  // Shown from a week before it starts until a month after its last payout.
-  function renderCampaign(now) {
-    const c = data.campaign, box = $('campaign');
-    const t = (iso) => new Date(iso).getTime(), at = now.getTime();
-    box.hidden = !c || at < t(c.announce_at) - 7 * 864e5 || at > t(c.posts_until) + 30 * 864e5;
-    if (box.hidden) return;
-    const pairs = c.pairs || [];
-    const eligible = pairs.filter((p) => Number(p.photos) > 0);
-    const paid = pairs.filter((p) => p.paid);
-    const waiting = eligible.length - paid.length;
-    $('k-joined').textContent = fmt(pairs.length);
-    $('k-eligible').textContent = fmt(eligible.length);
-    $('k-paid').textContent = fmt(c.paid_people);
-    $('k-pairs').textContent = fmt(paid.length);
-    let text, cls = '';
-    if (at < t(c.announce_at)) {
-      text = 'Chưa bắt đầu. 20:00 ngày 15/12 sẽ gửi thông báo tới mọi người có máy nhận thông báo.';
-    } else {
-      const queued = Number(c.announced), sent = Number(c.announce_sent);
-      if (!queued) {
-        text = 'Đã quá giờ báo mà chưa có thông báo nào được gửi. Xem việc "Báo chiến dịch Giáng sinh" ở phần Tình trạng máy chủ.';
-        cls = 'bad';
-      } else {
-        text = 'Đã báo tới ' + fmt(sent) + ' người' + (queued > sent ? ' (' + fmt(queued - sent) + ' người chưa nhận được)' : '') + '.';
-      }
-      if (at >= t(c.posts_until)) {
-        text += ' Chiến dịch đã kết thúc.';
-        if (waiting > 0) { text += ' ' + fmt(waiting) + ' lời mời đủ điều kiện mà chưa được trả.'; cls = 'bad'; }
-      } else {
-        if (at >= t(c.joins_until)) text += ' Đã hết hạn mời; ai đã vào vẫn được tính khi đăng ảnh đến 03/01.';
-        if (waiting > 0) text += ' ' + fmt(waiting) + ' lời mời đủ điều kiện, sẽ được trả lúc 20:30.';
-      }
-    }
-    $('campaign-line').textContent = text;
-    $('campaign-line').className = 'small flush' + (cls ? ' ' + cls : '');
+  // ---- invite campaigns -------------------------------------------------
+  // Each as the server has it (admin_campaigns, 20261216000500): its days,
+  // reward and words, the announcement, and who joined, posted and was paid
+  // by its own rules; and the form that makes or changes one
+  // (admin_save_campaign, which checks every rule) and the stop.
+  const cpError = (text) => { $('cp-error').textContent = text; $('cp-error').hidden = !text; };
+  const cpFormError = (text) => { $('cp-form-error').textContent = text; $('cp-form-error').hidden = !text; };
+  // A last day from the moment after it (ends_at, photo_by).
+  const lastDayOf = (iso) => (iso ? vnDay(new Date(new Date(iso).getTime() - 1).toISOString()) : null);
+  const vnLocal = (iso) => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
+  const pushJob = () => ((data.server && data.server.jobs) || []).find((j) => j.name === 'campaigns-announce');
+  const CP_STATES = { upcoming: ['Sắp chạy', 'soon'], running: ['Đang chạy', 'paid'], paying: ['Đang trả thưởng', 'gift'], over: ['Đã kết thúc', ''] };
+  const say = (w) => (w && w.vi) || '';
 
-    const body = $('campaign-rows'), list = $('campaign-m');
-    body.replaceChildren();
-    list.replaceChildren();
-    if (!pairs.length) {
-      return emptyRow(body, list, at < t(c.announce_at) ? 'Chưa có ai: chiến dịch bắt đầu ngày 15/12.' : 'Chưa có ai vào qua link mời.', 5);
+  // Owed: posted in time, paid by no campaign yet.
+  const owedOf = (c) => (c.pairs || []).filter((p) => Number(p.photos) > 0 && !p.paid && !p.paid_by).length;
+
+  function cpLine(c, now) {
+    const at = now.getTime(), t = (iso) => new Date(iso).getTime();
+    const ends = dayLabel(lastDayOf(c.ends_at)), photos = dayLabel(lastDayOf(c.photo_by));
+    let text = '', cls = '';
+    if (c.state === 'upcoming') text = 'Chạy từ ' + dayLabel(vnDay(c.starts_at)) + ' đến hết ' + ends + '.';
+    else if (c.state === 'running') text = 'Đang chạy đến hết ' + ends + '.';
+    else if (c.state === 'paying') text = 'Đã hết hạn mời; ai đã vào vẫn được tính khi đăng ảnh đến hết ' + photos + '.';
+    else text = 'Đã kết thúc.';
+    if (c.announced_at) {
+      const queued = Number(c.announced), sent = Number(c.announce_sent);
+      text += ' Đã báo tới ' + fmt(Math.min(sent || queued, queued)) + ' người lúc ' + vnStamp(c.announced_at)
+        + (sent && queued > sent ? ' (' + fmt(queued - sent) + ' người chưa nhận được)' : '') + '.';
+    } else if (c.announce_at && c.state !== 'over' && c.state !== 'paying') {
+      const hour = new Date(at + 7 * 3600e3).getUTCHours();
+      if (at < t(c.announce_at)) text += ' Thông báo gửi cho mọi người lúc ' + vnStamp(c.announce_at) + '.';
+      else if (hour >= 8 && hour <= 21 && at > t(c.announce_at) + 20 * 60e3) {
+        text += ' Đã quá giờ báo mà chưa gửi. Xem việc "Báo chiến dịch mời bạn" ở phần Tình trạng máy chủ.';
+        cls = 'bad';
+      } else text += ' Thông báo sẽ gửi trong ít phút (chỉ gửi từ 08:00 đến 21:59).';
+    } else if (!c.announce_at && c.state !== 'over') text += ' Không gửi thông báo.';
+    const owed = owedOf(c);
+    if (owed > 0) {
+      if (c.state === 'over') { text += ' ' + fmt(owed) + ' lời mời đủ điều kiện mà chưa được trả.'; cls = 'bad'; }
+      else text += ' ' + fmt(owed) + ' lời mời đủ điều kiện, sẽ được trả lúc 20:30.';
     }
+    return [text, cls];
+  }
+
+  function cpPairs(c, now) {
+    const box = div('cp-pairs'), n = Number(c.joined || 0);
+    const details = document.createElement('details');
+    details.open = c.state === 'running' || c.state === 'paying';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Lời mời trong chiến dịch (' + fmt(n) + (n > (c.pairs || []).length ? ', hiện ' + fmt(c.pairs.length) + ' mới nhất' : '') + ')';
+    details.append(summary);
+    const wrap = div('card scroll tall tablewrap'), list = div('card mlist');
+    const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody');
+    const hr = document.createElement('tr');
+    [['Người mời'], ['Người được mời'], ['Vào lúc'], ['Ảnh đã đăng', 'num'], ['Plus']].forEach(([w, cls]) => {
+      const th = document.createElement('th');
+      th.textContent = w;
+      if (cls) th.className = cls;
+      hr.append(th);
+    });
+    head.append(hr);
+    table.append(head, body);
+    wrap.append(table);
+    details.append(wrap, list);
+    box.append(details);
+    if (!(c.pairs || []).length) {
+      emptyRow(body, list, c.state === 'upcoming' ? 'Chưa có ai: chiến dịch chưa bắt đầu.' : 'Chưa có ai vào qua link mời.', 5);
+      return box;
+    }
+    const open = c.state === 'running' || c.state === 'paying';
     const state = (p) => (p.paid ? chip('Đã nhận', 'paid')
-      : Number(p.photos) > 0 ? chip(at < t(c.posts_until) ? 'Chờ trả 20:30' : 'Chưa được trả', 'gift')
+      : p.paid_by ? span('Đã nhận ở chiến dịch khác', 'muted')
+      : Number(p.photos) > 0 ? chip(open ? 'Chờ trả 20:30' : 'Chưa được trả', 'gift')
       : span('Chưa đăng ảnh', 'muted'));
-    pairs.forEach((p) => {
+    c.pairs.forEach((p) => {
       const tr = document.createElement('tr');
       cell(tr, p.inviter);
       cell(tr, p.invitee);
@@ -1115,11 +1147,222 @@
       cell(tr, state(p));
       body.append(tr);
       const card = div('mcard');
-      const head = div('mrow');
-      head.append(span(p.inviter + ' → ' + p.invitee, 'mname'), state(p));
-      card.append(head, Object.assign(div('mmeta'), { textContent: 'Vào lúc ' + vnStamp(p.joined_at) + ' · ' + fmt(p.photos) + ' ảnh' }));
+      const row = div('mrow');
+      row.append(span(p.inviter + ' → ' + p.invitee, 'mname'), state(p));
+      card.append(row, Object.assign(div('mmeta'), { textContent: 'Vào lúc ' + vnStamp(p.joined_at) + ' · ' + fmt(p.photos) + ' ảnh' }));
       list.append(card);
     });
+    return box;
+  }
+
+  function renderCampaigns(now) {
+    const list = data.campaigns, box = $('cp-list');
+    // An older server sends none; null is one that could not read them.
+    $('campaigns').hidden = list === undefined;
+    box.replaceChildren();
+    $('cp-new').disabled = !list;
+    if (!list) {
+      $('cp-line').textContent = 'Chưa đọc được các chiến dịch. Tải lại sau ít phút.';
+      $('cp-line').className = 'small flush warn';
+      return;
+    }
+    const live = list.filter((c) => c.state === 'running');
+    $('cp-line').className = 'small flush';
+    $('cp-line').textContent = !list.length ? 'Chưa có chiến dịch nào. Bấm "Chiến dịch mới" để đặt một chiến dịch.'
+      : live.length ? 'Thẻ mời trong app và trang mời đang nói chiến dịch "' + live[0].id + '".'
+      : 'Không có chiến dịch nào đang chạy: thẻ mời nói như thường lệ.';
+    let bad = false;
+    list.forEach((c) => {
+      const one = div('cp-one');
+      const head = div('cp-head'), who = div('');
+      const h = document.createElement('h3');
+      h.textContent = say(c.invite_title) || c.id;
+      const sub = Object.assign(document.createElement('p'), { className: 'muted small' });
+      sub.textContent = c.id + ' · ' + dayLabel(vnDay(c.starts_at)) + ' – ' + dayLabel(lastDayOf(c.ends_at))
+        + (c.reward_days ? ' · mỗi bên ' + fmt(c.reward_days) + ' ngày Plus · ảnh đến hết ' + dayLabel(lastDayOf(c.photo_by)) : '');
+      who.append(h, sub);
+      const [label, cls] = CP_STATES[c.state] || [c.state, ''];
+      head.append(who, chip(label, cls));
+      const [text, lineCls] = cpLine(c, now);
+      if (lineCls === 'bad') bad = true;
+      const line = Object.assign(document.createElement('p'), { className: 'small flush' + (lineCls ? ' ' + lineCls : ''), textContent: text });
+      const said = Object.assign(document.createElement('p'), { className: 'said', textContent: say(c.invite_line) });
+      const tiles = div('tiles tiles3');
+      const tile = (labelText, big, subNode) => {
+        const t = div('card tile');
+        t.append(span(labelText, 'label'), span(fmt(big), 'big'), subNode);
+        return t;
+      };
+      const paidSub = span('người, từ ', 'sub');
+      const b = document.createElement('b');
+      b.textContent = fmt(c.paid_pairs);
+      paidSub.append(b, ' lời mời');
+      tiles.append(
+        tile('Vào qua link mời', c.joined, span('trong những ngày chạy', 'sub')),
+        tile('Đủ điều kiện', c.qualified, span('đã đăng ảnh trước hạn', 'sub')),
+        tile('Đã nhận Plus', c.paid_people, paidSub),
+      );
+      const acts = div('acts start');
+      if (c.state !== 'over') {
+        const edit = Object.assign(document.createElement('button'), { type: 'button', className: 'mini', textContent: 'Sửa' });
+        edit.addEventListener('click', () => openCampaign(c));
+        acts.append(edit);
+      }
+      if (c.state === 'upcoming' || c.state === 'running') {
+        const stop = Object.assign(document.createElement('button'), { type: 'button', className: 'mini danger', textContent: c.state === 'upcoming' ? 'Xoá' : 'Dừng ngay' });
+        stop.addEventListener('click', () => stopCampaign(c));
+        acts.append(stop);
+      }
+      one.append(head, line, said, tiles, cpPairs(c, now));
+      if (acts.childElementCount) one.append(acts);
+      box.append(one);
+    });
+    $('campaigns').dataset.bad = bad ? '1' : '';
+  }
+
+  // ---- the campaign form -------------------------------------------------
+  let cpOpen = null; // the campaign being changed, or {} for a new one
+  const cpFields = (prefix) => ({ vi: $(prefix + '-vi').value.trim(), en: $(prefix + '-en').value.trim() });
+  const cpWords = (prefix) => { const w = cpFields(prefix); return w.vi || w.en ? w : null; };
+  const cpSet = (prefix, w) => { $(prefix + '-vi').value = (w && w.vi) || ''; $(prefix + '-en').value = (w && w.en) || ''; };
+  function cpCounts() {
+    document.querySelectorAll('.cp-count').forEach((el) => {
+      const input = $(el.dataset.for);
+      // As the browser counts for maxlength (an emoji is two).
+      el.textContent = input.value.length + '/' + input.maxLength;
+    });
+  }
+
+  function openCampaign(c) {
+    const fresh = !c, now = new Date(), today = vnDay(now.toISOString());
+    cpOpen = c || {};
+    const started = !fresh && new Date(c.starts_at) <= now;
+    const announced = !fresh && !!c.announced_at;
+    $('cp-title').textContent = fresh ? 'Chiến dịch mới' : 'Sửa chiến dịch';
+    $('cp-sub').textContent = fresh ? 'Chưa ai thấy gì cho đến ngày bắt đầu.' : c.id + (started ? ' · đã bắt đầu' : ' · chưa bắt đầu');
+    const start = fresh ? shift(today, 1) : vnDay(c.starts_at);
+    const end = fresh ? shift(start, 13) : lastDayOf(c.ends_at);
+    $('cp-id').value = fresh ? '' : c.id;
+    $('cp-reward').value = fresh ? 30 : c.reward_days || '';
+    $('cp-start').value = start;
+    $('cp-end').value = end;
+    $('cp-photo').value = fresh ? shift(end, 3) : lastDayOf(c.photo_by) || shift(end, 3);
+    $('cp-id').disabled = !fresh;
+    $('cp-start').disabled = $('cp-reward').disabled = started;
+    $('cp-start').min = today;
+    $('cp-end').min = today;
+    $('cp-photo').min = today;
+    cpSet('cp-title', fresh ? null : c.invite_title);
+    cpSet('cp-line', fresh ? null : c.invite_line);
+    cpSet('cp-page', fresh ? null : c.page_line);
+    cpSet('cp-ptitle', fresh ? null : c.push_title);
+    cpSet('cp-pbody', fresh ? null : c.push_body);
+    $('cp-announce').value = fresh ? start + 'T20:00' : c.announce_at ? vnLocal(c.announce_at) : '';
+    $('cp-announced').hidden = !announced;
+    if (announced) $('cp-announced').textContent = 'Đã gửi cho ' + fmt(c.announced) + ' người lúc ' + vnStamp(c.announced_at) + ': không sửa được nữa.';
+    ['cp-announce', 'cp-ptitle-vi', 'cp-ptitle-en', 'cp-pbody-vi', 'cp-pbody-en'].forEach((id) => { $(id).disabled = announced; });
+    cpCounts();
+    cpFormError('');
+    $('cp-save').disabled = false;
+    $('campaign-sheet').showModal();
+    (fresh ? $('cp-id') : $('cp-title-vi')).focus();
+  }
+
+  $('cp-new').addEventListener('click', () => openCampaign(null));
+  $('cp-close').addEventListener('click', () => $('campaign-sheet').close());
+  $('campaign-sheet').addEventListener('click', (e) => { if (e.target === $('campaign-sheet')) $('campaign-sheet').close(); });
+  $('campaign-sheet').addEventListener('close', () => { cpOpen = null; });
+  $('cp-form').addEventListener('input', () => { cpFormError(''); cpCounts(); });
+  // A day moved: what comes after it is never left before it (the end, the
+  // photo deadline, and an announcement not yet sent).
+  function cpKeepOrder() {
+    const start = $('cp-start').value, end = $('cp-end').value, at = $('cp-announce');
+    if (start && end && end < start) $('cp-end').value = shift(start, 13);
+    const last = $('cp-end').value;
+    if (last && $('cp-photo').value && $('cp-photo').value < last) $('cp-photo').value = shift(last, 3);
+    if (start && at.value && !at.disabled && at.value.slice(0, 10) < start) at.value = start + 'T20:00';
+  }
+  $('cp-start').addEventListener('change', cpKeepOrder);
+  $('cp-end').addEventListener('change', cpKeepOrder);
+
+  $('cp-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const c = cpOpen;
+    if (!c) return;
+    const fresh = !c.id, announced = !!c.announced_at;
+    const id = $('cp-id').value.trim();
+    const payload = {
+      new: fresh,
+      id: fresh ? id : c.id,
+      startsOn: $('cp-start').value,
+      lastDay: $('cp-end').value,
+      photoLastDay: $('cp-photo').value,
+      rewardDays: Number($('cp-reward').value),
+      inviteTitle: cpFields('cp-title'),
+      inviteLine: cpFields('cp-line'),
+      pageLine: cpWords('cp-page'),
+    };
+    if (!/^[a-z0-9-]{1,40}$/.test(payload.id)) { cpFormError('Mã chỉ gồm chữ thường không dấu, số và dấu gạch ngang, như tet-2027.'); $('cp-id').focus(); return; }
+    if (!payload.startsOn || !payload.lastDay || !payload.photoLastDay) { cpFormError('Chọn đủ ba ngày.'); return; }
+    if (!Number.isInteger(payload.rewardDays) || payload.rewardDays < 1 || payload.rewardDays > 90) { cpFormError('Số ngày Plus từ 1 đến 90.'); $('cp-reward').focus(); return; }
+    if (!payload.inviteTitle.vi || !payload.inviteLine.vi) { cpFormError('Thẻ mời cần tiêu đề và dòng tiếng Việt.'); $('cp-title-vi').focus(); return; }
+    const page = payload.pageLine;
+    if (page && !page.vi) { cpFormError('Trang mời cần dòng tiếng Việt nếu có tiếng Anh.'); $('cp-page-vi').focus(); return; }
+    let when = '';
+    if (!announced) {
+      payload.pushTitle = cpWords('cp-ptitle');
+      payload.pushBody = cpWords('cp-pbody');
+      const at = $('cp-announce').value;
+      payload.announceAt = at ? at + ':00+07:00' : null;
+      if (at && (!payload.pushTitle || !payload.pushTitle.vi || !payload.pushBody || !payload.pushBody.vi)) {
+        cpFormError('Thông báo cần tiêu đề và nội dung tiếng Việt, hoặc để trống giờ gửi.');
+        $('cp-ptitle-vi').focus();
+        return;
+      }
+      if (at) when = ' Thông báo gửi cho mọi người có máy nhận thông báo lúc ' + at.slice(11, 16) + ' ngày ' + dayLabel(at.slice(0, 10)) + '.';
+      else when = ' Không gửi thông báo.';
+    }
+    const days = 'Từ ' + dayLabel(payload.startsOn) + ' đến hết ' + dayLabel(payload.lastDay)
+      + ', mỗi bên ' + payload.rewardDays + ' ngày Plus khi người được mời đăng ảnh đến hết ' + dayLabel(payload.photoLastDay) + '.';
+    if (!confirm((fresh ? 'Tạo' : 'Lưu') + ' chiến dịch "' + payload.id + '"?\n\n' + days + when
+      + '\n\nThẻ mời trong app và trang mời nói chiến dịch này trong những ngày chạy. Mô tả khi dán link mời và chữ quảng bá trên App Store không tự đổi.')) return;
+    cpFormError('');
+    $('cp-save').disabled = true;
+    try {
+      const r = await signedCall('/campaigns', { method: 'POST', body: JSON.stringify(payload) });
+      if (!r) { closeSheets(); return; }
+      if (!r.ok) {
+        cpFormError(message(r.body));
+        if (r.status === 404 || (r.body && r.body.error && ['over', 'announced', 'started'].includes(r.body.error.code))) await load();
+        return;
+      }
+      $('campaign-sheet').close();
+      done('cp-done', fresh ? 'Đã tạo chiến dịch "' + payload.id + '".' : 'Đã lưu chiến dịch "' + payload.id + '".');
+      await load();
+    } catch {
+      cpFormError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      $('cp-save').disabled = false;
+    }
+  });
+
+  async function stopCampaign(c) {
+    const soon = c.state === 'upcoming';
+    if (!confirm(soon
+      ? 'Xoá chiến dịch "' + c.id + '"? Chiến dịch chưa bắt đầu nên chưa ai thấy gì; thông báo của nó sẽ không gửi.'
+      : 'Dừng chiến dịch "' + c.id + '" ngay?\n\nTừ lúc này người vào qua link mời không được tính nữa, thẻ mời và trang mời thôi nói chiến dịch.'
+        + ' Ai đã vào vẫn được tính khi đăng ảnh trước hạn (tối đa 30 ngày nữa).' + (c.announced_at ? '' : ' Thông báo chưa gửi sẽ không gửi.')
+        + ' Không ai được báo.')) return;
+    cpError('');
+    try {
+      const r = await signedCall('/campaigns/stop', { method: 'POST', body: JSON.stringify({ id: c.id }) });
+      if (!r) return;
+      if (!r.ok) cpError(message(r.body));
+      else done('cp-done', soon ? 'Đã xoá chiến dịch "' + c.id + '".' : 'Đã dừng chiến dịch "' + c.id + '".');
+      await load();
+    } catch {
+      cpError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+    }
   }
 
   // ---- "Gửi ảnh, nhận Plus" ----------------------------------------------

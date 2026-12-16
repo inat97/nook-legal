@@ -92,6 +92,8 @@ jobs:
               'locket-purge-cron-history': 'Dọn nhật ký',
               'christmas-2026-announce': 'Báo chiến dịch Giáng sinh',
               'christmas-2026-pay': 'Trả thưởng Giáng sinh',
+              'campaigns-announce': 'Báo chiến dịch mời bạn',
+              'campaigns-pay': 'Trả thưởng chiến dịch mời bạn',
               'photo-days-announce': 'Báo "Gửi ảnh, nhận Plus"',
               'locket-forget-old-notifications': 'Dọn thông báo cũ',
               'status-notes-expire': 'Dọn ghi chú 24 giờ',
