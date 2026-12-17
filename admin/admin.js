@@ -1,5 +1,7 @@
 (() => {
-  const API = 'https://fldvxoqegvqhuvxjetzw.supabase.co/functions/v1/admin';
+  // Our own address (api-proxy/ in the app repo), so the server can move
+  // without this page changing.
+  const API = 'https://nook-api.mozi.io.vn/admin';
   const HEADERS = { 'content-type': 'application/json', 'x-region': 'ap-northeast-1' };
   const REAL = ['Người dùng', 'Của bạn'];
   // The newest release is the one the App Store sells: its lookup answers

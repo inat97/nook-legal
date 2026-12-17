@@ -41,7 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     env:
-      BASE: https://fldvxoqegvqhuvxjetzw.supabase.co/functions/v1
+      # Our own address (api-proxy/), so the watch also sees the proxy.
+      BASE: https://nook-api.mozi.io.vn
     steps:
       - name: Hỏi máy chủ
         id: ask
