@@ -2259,7 +2259,7 @@
     gold_camera_theme_changed: 'Đổi chủ đề camera', gold_app_icon_changed: 'Đổi icon app', gold_library_upload: 'Gửi ảnh từ thư viện',
     gold_video_recorded: 'Quay video dài', gold_streak_restored: 'Mua lại chuỗi ngày',
     reaction_sent: 'Thả cảm xúc', poll_voted: 'Trả lời bình chọn', poll_asked: 'Tạo bình chọn',
-    status_note_posted: 'Viết ghi chú 24 giờ', status_note_replied: 'Trả lời ghi chú 24 giờ',
+    status_note_posted: 'Viết ghi chú 24 giờ', status_note_replied: 'Trả lời ghi chú 24 giờ', status_note_music: 'Gắn nhạc vào ghi chú',
     countdown_added: 'Thêm đếm ngày', collage_made: 'Làm ảnh ghép', voice_recorded: 'Ghi giọng nói vào ảnh', music_added: 'Gắn nhạc vào ảnh',
     message_sent: 'Nhắn tin', invite_shared: 'Chia sẻ link mời', invite_nudge_shown: 'Được gợi ý mời bạn', invite_nudge_taken: 'Bấm mời từ gợi ý',
     invite_redeemed: 'Vào bằng mã mời', invite_qr_shown: 'Mở mã QR mời',
