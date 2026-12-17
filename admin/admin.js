@@ -980,6 +980,7 @@
     list.replaceChildren();
     if (!h) {
       $('watch-line').hidden = true;
+      $('backup-line').hidden = true;
       set('Chưa đọc được tình trạng máy chủ.', 'care');
       $('server-line').textContent = '—';
       return emptyRow(body, list, 'Chưa đọc được.', 5);
@@ -999,6 +1000,22 @@
       : !w ? 'Canh từ bên ngoài (10 phút một lần): chưa chạy lần nào.'
       : quiet ? 'Canh từ bên ngoài đã ngừng: lần cuối ' + vnStamp(w.seen_at) + '. Xem nook-watch-clock trên Cloudflare (hay gặp: token GitHub hết hạn), rồi nook-legal → Actions.'
       : 'Canh từ bên ngoài (10 phút một lần): lần cuối ' + vnStamp(w.seen_at) + ', ' + (w.ok ? 'thấy máy chủ ổn.' : 'thấy có vấn đề.');
+    // The nightly backup (db-backup/ on duc-vps, 03:15): undefined from an
+    // older server, last_at null before its first run; late after 26 hours,
+    // as admin_alerts_due() says it.
+    const b = h.backup, backupLine = $('backup-line');
+    const size = (n) => (Number(n || 0) / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' MB';
+    if (b && b.late) problems.push('chưa sao lưu được từ ' + vnStamp(b.last_at));
+    else if (b && b.offsite_late) problems.push('bản sao lưu chưa lên R2 từ ' + vnStamp(b.last_offsite_at));
+    backupLine.hidden = b === undefined;
+    backupLine.className = 'small flush' + (b && (b.late || b.offsite_late) ? ' bad' : '');
+    backupLine.textContent = b === undefined ? ''
+      : !b || !b.last_at ? 'Sao lưu dữ liệu (03:15 mỗi đêm): chưa chạy lần nào.'
+      : b.late ? 'Sao lưu dữ liệu đã ngừng: lần cuối ' + vnStamp(b.last_at) + '. Xem /opt/nook-backup/backup.log trên duc-vps.'
+      : 'Sao lưu dữ liệu (03:15 mỗi đêm): lần cuối ' + vnStamp(b.last_at) + ', ' + size(b.bytes) + ', '
+        + (b.offsite ? 'có bản trên R2.'
+          : b.last_offsite_at ? 'không lên được R2 (lần cuối lên R2: ' + vnStamp(b.last_offsite_at) + ').'
+          : 'mới cất ở duc-vps, chưa lên R2.');
     if (q.stuck) problems.push(fmt(q.stuck) + ' thông báo bị kẹt từ ' + vnStamp(q.stuck_since));
     wrong.forEach((j) => problems.push((JOBS[j.name] || j.name) + ': ' + jobState(j)[0].toLowerCase()));
     if (c && !c.ok) problems.push(c.bad ? 'máy chủ không trả lời lần nào trong 1 giờ qua' : 'không có lần gọi nào trong 1 giờ qua');
