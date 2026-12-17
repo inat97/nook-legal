@@ -278,6 +278,131 @@
   .cp-lab { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
   .cp-count { font-size: 12px; font-variant-numeric: tabular-nums; }
 
+  /* The form beside a phone that shows what it says. The phone is drawn at
+     the phone's own size (375 points to a CSS pixel), so the app's words
+     wrap where the app wraps them; each part mirrors its code
+     (invite_card.dart, campaign_push.dart, invite-site i.html). */
+  #campaign-sheet { width: min(1010px, calc(100vw - 24px)); }
+  .cp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 395px; gap: 24px; align-items: start; }
+  .cp-fields { display: grid; gap: 14px; min-width: 0; }
+  .cp-pv { position: sticky; top: 0; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .pv-top { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .pv-top h3 { font-size: 14px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px; background: var(--bg); }
+  .seg button { border: 0; background: none; border-radius: 8px; padding: 4px 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .seg-wide { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .seg-wide button { padding: 6px 4px; }
+  .pv-noname { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .pv-noname input { margin: 0; width: 16px; height: 16px; accent-color: var(--accent); }
+  .pv-cut { margin: 0; padding-left: 18px; color: var(--warn); display: grid; gap: 4px; }
+
+  .phone { width: 395px; padding: 10px; border-radius: 54px; background: #0b0d10; justify-self: center;
+    box-shadow: inset 0 0 0 2px #2b3039, 0 12px 32px rgba(7, 10, 15, .18); }
+  .screen { position: relative; height: 600px; border-radius: 44px; overflow: hidden; background: #070A0F; color: #fff;
+    font-family: "Be Vietnam Pro", -apple-system, sans-serif; text-align: left; -webkit-font-smoothing: antialiased; }
+  .screen p { margin: 0; }
+  /* The island, and the bar the home gesture sits on. */
+  .screen::before { content: ""; position: absolute; z-index: 3; top: 11px; left: 50%; width: 122px; height: 35px; margin-left: -61px; border-radius: 18px; background: #000; }
+  .screen::after { content: ""; position: absolute; z-index: 3; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #fff; }
+  .pv-bar { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px 0 46px; font: 600 16px -apple-system, "SF Pro Text", "Segoe UI", sans-serif; color: #fff; }
+  .screen[data-view="push"] .pv-clock { visibility: hidden; }
+  .pv-icons { display: flex; align-items: flex-end; gap: 2px; }
+  .pv-icons i { width: 3px; border-radius: 1px; background: #fff; }
+  .pv-icons i:nth-child(1) { height: 5px; }
+  .pv-icons i:nth-child(2) { height: 7px; }
+  .pv-icons i:nth-child(3) { height: 10px; }
+  .pv-icons b { width: 24px; height: 11px; margin-left: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1.5px #070A0F, 0 0 0 2.5px rgba(255, 255, 255, .45); }
+  .pv-view { display: none; position: absolute; inset: 0; }
+  .screen[data-view="card"] [data-for="card"], .screen[data-view="page"] [data-for="page"],
+  .screen[data-view="push"] [data-for="push"], .screen[data-view="sheet"] [data-for="sheet"] { display: block; }
+  .screen .pv-empty { color: rgba(255, 255, 255, .34); font-style: italic; font-weight: 400; }
+
+  /* The friends page, under the list: its invite card (InviteCard). */
+  .nk-app { padding-top: 54px; background: linear-gradient(#172131, #080B10); }
+  .nk-heading { display: flex; align-items: center; height: 56px; padding: 0 16px; font-size: 19px; font-weight: 700; letter-spacing: -.2px; }
+  .nk-heading::before { content: ""; width: 11px; height: 11px; margin: 0 22px 0 6px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(45deg); }
+  .nk-skel { display: grid; gap: 16px; padding: 6px 16px 10px; }
+  .nk-skel span { display: flex; gap: 12px; align-items: center; }
+  .nk-skel span::before { content: ""; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #212833; }
+  .nk-skel span::after { content: ""; width: 46%; height: 12px; border-radius: 6px; background: #212833; }
+  .nk-card { margin: 12px 16px 8px; padding: 16px 16px 4px; border-radius: 16px; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+  .nk-row { display: flex; gap: 8px; align-items: center; }
+  .nk-icon { flex: none; color: #fff; }
+  .nk-title, .pv-measure.m-ctitle { font: 700 14.5px/1.35 "Be Vietnam Pro", sans-serif; overflow-wrap: anywhere; }
+  .nk-line, .pv-measure.m-cline { font: 500 11.5px "Be Vietnam Pro", sans-serif; letter-spacing: .1px; overflow-wrap: anywhere; }
+  .nk-title { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .nk-line { margin-top: 4px !important; color: #8A93A1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .nk-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .nk-btn { flex: 1; display: flex; gap: 8px; align-items: center; justify-content: center; height: 52px; padding: 0 16px; border-radius: 16px;
+    font: 700 15.5px "Be Vietnam Pro", sans-serif; letter-spacing: .1px; white-space: nowrap; }
+  .nk-white { background: #fff; color: #000; }
+  .nk-blue { background: #1688E8; color: #fff; margin-top: 16px; }
+  .nk-sq { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #212833; color: #fff; }
+  .nk-have { display: flex; align-items: center; height: 44px; font-size: 13px; font-weight: 600; color: #B4BCC8; }
+
+  /* A tapped campaign push: its words again over the camera (CampaignPushSheet). */
+  .nk-dim { background: #000; }
+  .nk-dim::before { content: ""; position: absolute; top: 108px; left: 16px; right: 16px; aspect-ratio: 3 / 4; border-radius: 38px; background: linear-gradient(160deg, #3b4656, #1b222c); }
+  .nk-dim::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .54); }
+  .nk-sheet { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 16px 50px; border-radius: 22px 22px 0 0; background: #171D26; }
+  .nk-handle { display: block; width: 32px; height: 4px; margin: 22px auto; border-radius: 2px; background: rgba(180, 188, 200, .4); }
+  .nk-stitle { font-size: 16px; font-weight: 700; letter-spacing: -.1px; overflow-wrap: anywhere; }
+  .nk-sbody { margin-top: 8px !important; font-size: 13.5px; line-height: 1.35; color: #B4BCC8; overflow-wrap: anywhere; }
+
+  /* The invite link opened on an iPhone (invite-site's i.html), in its own font. */
+  .ip { padding: 66px 24px 28px; text-align: center; background: radial-gradient(120% 70% at 50% 0%, #123a63 0%, #0a1524 45%, #070A0F 100%) #070A0F;
+    font: 17px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .ip-hero { position: relative; width: 96px; height: 96px; margin: 12px auto 20px; }
+  .ip-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; font-size: 36px; font-weight: 800; color: #10243a;
+    background: linear-gradient(135deg, #8EC5F7, #4BA6F2); }
+  .ip-icon { position: absolute; right: -8px; bottom: -6px; width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 0 0 3px #0c1a2b; }
+  .ip-anon .ip-face { display: none; }
+  .ip-anon .ip-icon { inset: 6px; width: 84px; height: 84px; border-radius: 20px; box-shadow: none; }
+  .ip-h1 { margin-bottom: 10px !important; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+  .ip-lead { color: #B4BCC8; }
+  .ip-gift { margin-top: 18px !important; padding: 12px 16px; border-radius: 16px; background: rgba(255, 200, 87, .10); box-shadow: inset 0 0 0 1px rgba(255, 200, 87, .32);
+    color: #FFE1A0; font-size: 15px; line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
+  .ip-code { margin: 28px 0 24px; padding: 16px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 20px; background: rgba(255, 255, 255, .05); }
+  .ip-code small { display: block; color: #B4BCC8; font-size: 14px; }
+  .ip-code span { display: block; font-size: 36px; line-height: 1.3; font-weight: 800; letter-spacing: .18em; text-indent: .18em; }
+  .ip-go { display: block; padding: 16px; border-radius: 18px; font-weight: 700; background: #1688E8; color: #fff; }
+
+  /* The push on an iPhone's lock screen, roughly as iOS draws it. */
+  .lk { text-align: center; color: #fff; background: linear-gradient(165deg, #4a6f9e 0%, #233a5e 45%, #0d1526 100%);
+    font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif; }
+  .lk-date { margin-top: 74px !important; font-size: 19px; font-weight: 600; opacity: .9; }
+  .lk-time { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+  .lk-note { position: absolute; left: 8px; right: 8px; bottom: 120px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 22px;
+    background: rgba(246, 246, 248, .86); color: #000; text-align: left; }
+  .lk-note img { flex: none; width: 38px; height: 38px; border-radius: 9px; }
+  .lk-words { flex: 1; min-width: 0; }
+  .lk-head { display: flex; gap: 8px; align-items: baseline; }
+  .lk-head span { flex: none; font-size: 13px; color: rgba(0, 0, 0, .5); }
+  .lk-title, .pv-measure.m-ltitle { font: 600 15px/20px -apple-system, "SF Pro Text", "Segoe UI", sans-serif; }
+  .lk-body, .pv-measure.m-lbody { font: 400 15px/20px -apple-system, "SF Pro Text", "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+  .lk-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lk-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .lk .pv-empty { color: rgba(0, 0, 0, .35); }
+  .lk-none { position: absolute; left: 24px; right: 24px; bottom: 140px; padding: 14px; border-radius: 18px; background: rgba(0, 0, 0, .3); font-size: 14px; }
+
+  /* Where the words are measured uncut, out of sight. */
+  .pv-measure { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; white-space: normal; }
+
+  @media (max-width: 900px) {
+    .cp-cols { grid-template-columns: 1fr; }
+    .cp-pv { position: static; }
+  }
+  @media (max-height: 860px) and (min-width: 901px) {
+    .screen { height: 520px; }
+    .lk-note { bottom: 90px; }
+    .lk-none { bottom: 110px; }
+  }
+  @media (max-width: 460px) {
+    .phone { zoom: .78; }
+  }
+
   @media (max-width: 640px) {
     body { font-size: 14px; }
     .cp-grid { grid-template-columns: 1fr; }

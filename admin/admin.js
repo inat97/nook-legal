@@ -1300,6 +1300,151 @@
     });
   }
 
+  // ---- the phone beside the form -----------------------------------------
+  // What the form says as a phone shows it: the invite card on the friends
+  // page (invite_card.dart), the invite link opened (invite-site i.html), the
+  // push on the lock screen, and the sheet its tap opens (campaign_push.dart).
+  // Change them together. Each place picks English where the row has it and
+  // Vietnamese otherwise, field by field.
+  const PV_NAME = 'Linh';
+  const PV = {
+    vi: {
+      heading: 'Bạn bè', share: 'Chia sẻ link mời', have: 'Có mã mời? Nhập mã', yours: 'Mã mời của bạn. Chạm để sao chép.',
+      get: 'Tải Nook trên App Store', now: 'bây giờ', someone: 'người mời bạn', anonTitle: 'Bạn được mời vào Nook',
+      from: (n) => n + ' mời bạn vào Nook',
+      fromLead: (n) => 'Ảnh của ' + n + ' hiện ngay trên màn hình chính của bạn. Vào bằng lời mời này là thành bạn bè ngay, và có 7 ngày Nook Plus.',
+      lead: 'Ảnh của bạn thân hiện ngay trên màn hình chính. Vào bằng lời mời này là thành bạn bè ngay, và có 7 ngày Nook Plus.',
+    },
+    en: {
+      heading: 'Friends', share: 'Share invite link', have: 'Got an invite code? Enter it', yours: 'Your invite code. Tap to copy.',
+      get: 'Get Nook on the App Store', now: 'now', someone: 'whoever invited you', anonTitle: 'You were invited to Nook',
+      from: (n) => n + ' invited you to Nook',
+      fromLead: (n) => 'See ' + n + '’s photos right on your Home Screen. Join with this invite to be friends right away, with 7 days of Nook Plus.',
+      lead: 'Your close friends’ photos, right on your Home Screen. Join with this invite to be friends right away, with 7 days of Nook Plus.',
+    },
+  };
+  // Which field shows on which screen, for following the one being typed in.
+  const PV_FIELDS = { 'cp-title': 'card', 'cp-line': 'card', 'cp-page': 'page', 'cp-announce': 'push', 'cp-ptitle': 'push', 'cp-pbody': 'push' };
+  let pvLang = 'vi', pvView = 'card';
+  // As the database keeps words (campaign_words): one space for any run of
+  // spaces and lines, trimmed.
+  const pvClean = (s) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const pvWords = (prefix) => ({ vi: pvClean($(prefix + '-vi').value), en: pvClean($(prefix + '-en').value) });
+  const pvSay = (prefix, lang) => { const w = pvWords(prefix); return lang === 'en' && w.en ? w.en : w.vi; };
+  const pvText = (id, text, hint) => { const el = $(id); el.textContent = text || hint; el.classList.toggle('pv-empty', !text); };
+  // How many lines [text] takes at [width] in [kind]'s font, uncut.
+  function pvLines(kind, width, text) {
+    const m = $('pv-measure');
+    m.className = 'pv-measure ' + kind;
+    m.style.width = width + 'px';
+    m.textContent = 'A';
+    const one = m.getBoundingClientRect().height;
+    m.textContent = text;
+    const lines = one ? Math.round(m.getBoundingClientRect().height / one) : 0;
+    m.textContent = '';
+    return lines;
+  }
+  // Where words are cut with "…": the card's title past two lines and its
+  // line past three, on an iPhone SE (375) and a small Android (360), whose
+  // text is as wide as the screen less 92 and 64 points; the push's title
+  // past one line and its words past four on an iPhone's lock screen.
+  function pvCuts() {
+    const cuts = [];
+    const langs = (prefix) => { const w = pvWords(prefix); return ['vi', 'en'].filter((l) => w[l]).map((l) => [l, w[l]]); };
+    const tag = (l) => (l === 'en' ? ' (tiếng Anh)' : '');
+    const where = (cut375, cut360) => (cut375 ? 'trên iPhone SE và Android' : cut360 ? 'trên Android máy nhỏ (360 điểm)' : '');
+    langs('cp-title').forEach(([l, t]) => {
+      const w = where(pvLines('m-ctitle', 283, t) > 2, pvLines('m-ctitle', 268, t) > 2);
+      if (w) cuts.push('Thẻ mời' + tag(l) + ': tiêu đề quá 2 dòng ' + w + ', app cắt bằng "…".');
+    });
+    langs('cp-line').forEach(([l, t]) => {
+      const w = where(pvLines('m-cline', 311, t) > 3, pvLines('m-cline', 296, t) > 3);
+      if (w) cuts.push('Thẻ mời' + tag(l) + ': dòng dưới quá 3 dòng ' + w + ', app cắt bằng "…".');
+    });
+    // A phone in English reads the Vietnamese line, its {name} in English.
+    const page = pvWords('cp-page');
+    if (page.vi.includes('{name}') && !page.en) cuts.push('Trang mời: chưa có tiếng Anh, máy dùng tiếng Anh đọc dòng tiếng Việt với "whoever invited you" ở chỗ {name}.');
+    if ($('cp-announce').value) {
+      langs('cp-ptitle').forEach(([l, t]) => {
+        if (pvLines('m-ltitle', 230, t) > 1) cuts.push('Thông báo' + tag(l) + ': tiêu đề dài hơn một dòng, iPhone cắt bằng "…".');
+      });
+      langs('cp-pbody').forEach(([l, t]) => {
+        if (pvLines('m-lbody', 283, t) > 4) cuts.push('Thông báo' + tag(l) + ': nội dung quá 4 dòng, màn khoá iPhone cắt bớt (bấm giữ mới thấy hết).');
+      });
+    }
+    return cuts;
+  }
+  function pvRender() {
+    if (!$('campaign-sheet').open) return;
+    const w = PV[pvLang], start = $('cp-start').value, end = $('cp-end').value, at = $('cp-announce').value;
+    const days = start && end ? ' từ ' + dayLabel(start) + ' đến hết ' + dayLabel(end) : '';
+    $('pv-screen').dataset.view = pvView;
+    document.querySelectorAll('.cp-pv [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === pvLang)));
+    document.querySelectorAll('.cp-pv [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === pvView)));
+    // The card.
+    $('pv-c-heading').textContent = w.heading;
+    pvText('pv-c-title', pvSay('cp-title', pvLang), 'Tiêu đề thẻ mời');
+    pvText('pv-c-line', pvSay('cp-line', pvLang), 'Dòng dưới tiêu đề');
+    $('pv-c-share').textContent = $('pv-s-share').textContent = w.share;
+    $('pv-c-have').textContent = w.have;
+    // The invite page: the inviter's name, or none when the page could not
+    // read it, and the line with {name} as the page fills it in.
+    const name = $('pv-noname').checked ? '' : PV_NAME;
+    const page = pvSay('cp-page', pvLang);
+    document.querySelector('.ip').classList.toggle('ip-anon', !name);
+    $('pv-p-face').textContent = PV_NAME.charAt(0);
+    $('pv-p-title').textContent = name ? w.from(name) : w.anonTitle;
+    $('pv-p-lead').textContent = name ? w.fromLead(name) : w.lead;
+    $('pv-p-gift').textContent = page.split('{name}').join(name || w.someone);
+    $('pv-p-gift').hidden = !page;
+    $('pv-p-yours').textContent = w.yours;
+    $('pv-p-get').textContent = w.get;
+    // The push, at the hour it goes.
+    $('pv-l-note').hidden = !at;
+    $('pv-l-none').hidden = !!at;
+    const when = at ? new Date(at + ':00Z') : new Date();
+    $('pv-l-date').textContent = when.toLocaleDateString(pvLang === 'en' ? 'en-US' : 'vi-VN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const hh = when.getUTCHours(), mm = String(when.getUTCMinutes()).padStart(2, '0');
+    $('pv-l-time').textContent = (pvLang === 'en' ? (hh % 12 || 12) : String(hh).padStart(2, '0')) + ':' + mm;
+    $('pv-l-now').textContent = w.now;
+    const ptitle = pvSay('cp-ptitle', pvLang), pbody = pvSay('cp-pbody', pvLang);
+    pvText('pv-l-title', ptitle, 'Tiêu đề thông báo');
+    pvText('pv-l-body', pbody, 'Nội dung thông báo');
+    // Its tap: the words again, either left out when empty.
+    pvText('pv-s-title', ptitle, 'Tiêu đề thông báo');
+    pvText('pv-s-body', pbody, 'Nội dung thông báo');
+    $('pv-noname-row').hidden = pvView !== 'page';
+    $('pv-note').textContent = {
+      card: 'Trang Bạn bè, dưới danh sách bạn, thay cho "Mời 3 người bạn"' + days + '. Chỉ ở bản 1.2.1 trở lên; khung rộng như iPhone SE, cỡ chữ mặc định.',
+      page: page ? 'Mở link mời trên iPhone' + days + '. Android không hiện dòng quà. Tên mẫu: ' + PV_NAME + '.'
+        : 'Trang mời để trống: link mời trông như thường lệ.',
+      push: cpOpen && cpOpen.announced_at ? 'Đã gửi lúc ' + vnStamp(cpOpen.announced_at) + ' cho ' + fmt(cpOpen.announced) + ' người. Màn khoá vẽ gần đúng như iPhone.'
+        : at ? 'Gửi một lần lúc ' + at.slice(11, 16) + ' ngày ' + dayLabel(at.slice(0, 10)) + ' cho mọi người có máy nhận thông báo; ai dùng app bằng tiếng Anh đọc bản tiếng Anh nếu có. Màn khoá vẽ gần đúng như iPhone.'
+        : 'Giờ gửi để trống: không ai nhận thông báo.',
+      sheet: at ? 'Bấm vào thông báo: app 1.2.1 trở lên nói lại chữ của nó ở tờ này, với nút chia sẻ link mời. Bản cũ hơn chỉ mở camera.'
+        : 'Không có thông báo thì không có tờ này.',
+    }[pvView];
+    const cuts = pvCuts();
+    $('pv-cut').replaceChildren(...cuts.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    $('pv-cut').hidden = !cuts.length;
+  }
+  document.querySelectorAll('.cp-pv [data-lang]').forEach((b) => b.addEventListener('click', () => { pvLang = b.dataset.lang; pvRender(); }));
+  document.querySelectorAll('.cp-pv [data-view]').forEach((b) => b.addEventListener('click', () => { pvView = b.dataset.view; pvRender(); }));
+  // The phone follows the field being typed in: its screen, and its language.
+  $('cp-form').addEventListener('focusin', (e) => {
+    const id = e.target.id || '';
+    const view = PV_FIELDS[id.replace(/-(vi|en)$/, '')];
+    if (!view) return;
+    // Its push's words are the tapped sheet's too: that screen stays.
+    if (!(view === 'push' && pvView === 'sheet')) pvView = view;
+    if (/-(vi|en)$/.test(id)) pvLang = id.slice(-2);
+    pvRender();
+  });
+  $('cp-form').addEventListener('change', pvRender);
+  // Measured in the app's font: again once it has come.
+  const pvFonts = () => Promise.all(['700 14.5px', '500 11.5px', '400 13.5px', '600 13px']
+    .map((f) => document.fonts.load(f + ' "Be Vietnam Pro"'))).then(pvRender, () => {});
+
   function openCampaign(c) {
     const fresh = !c, now = new Date(), today = vnDay(now.toISOString());
     cpOpen = c || {};
@@ -1332,14 +1477,19 @@
     cpFormError('');
     $('cp-save').disabled = false;
     $('campaign-sheet').showModal();
+    pvLang = 'vi';
+    pvView = 'card';
+    $('pv-noname').checked = false;
     (fresh ? $('cp-id') : $('cp-title-vi')).focus();
+    pvRender();
+    pvFonts();
   }
 
   $('cp-new').addEventListener('click', () => openCampaign(null));
   $('cp-close').addEventListener('click', () => $('campaign-sheet').close());
   $('campaign-sheet').addEventListener('click', (e) => { if (e.target === $('campaign-sheet')) $('campaign-sheet').close(); });
   $('campaign-sheet').addEventListener('close', () => { cpOpen = null; });
-  $('cp-form').addEventListener('input', () => { cpFormError(''); cpCounts(); });
+  $('cp-form').addEventListener('input', () => { cpFormError(''); cpCounts(); pvRender(); });
   // A day moved: what comes after it is never left before it (the end, the
   // photo deadline, and an announcement not yet sent).
   function cpKeepOrder() {
@@ -1348,6 +1498,7 @@
     const last = $('cp-end').value;
     if (last && $('cp-photo').value && $('cp-photo').value < last) $('cp-photo').value = shift(last, 3);
     if (start && at.value && !at.disabled && at.value.slice(0, 10) < start) at.value = start + 'T20:00';
+    pvRender();
   }
   $('cp-start').addEventListener('change', cpKeepOrder);
   $('cp-end').addEventListener('change', cpKeepOrder);

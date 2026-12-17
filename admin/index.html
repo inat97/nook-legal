@@ -12,7 +12,7 @@
 <title>Nook Admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="logo.png">
-<link rel="stylesheet" href="admin.css?v=bab9918048">
+<link rel="stylesheet" href="admin.css?v=248d91fd3b">
 </head>
 <body>
 <div class="wrap">
@@ -110,6 +110,8 @@
         <div><h2 id="cp-title">Chiến dịch mới</h2><p class="muted small" id="cp-sub"></p></div>
         <button type="button" class="mini" id="cp-close">Đóng</button>
       </div>
+      <div class="cp-cols">
+      <div class="cp-fields">
       <div class="cp-grid">
         <label class="field">Mã (chữ thường không dấu, số, dấu gạch)
           <input type="text" id="cp-id" maxlength="40" autocomplete="off" spellcheck="false" placeholder="tet-2027" required></label>
@@ -155,6 +157,83 @@
         <label class="field"><span class="cp-lab">Nội dung tiếng Anh <span class="cp-count" data-for="cp-pbody-en"></span></span>
           <textarea id="cp-pbody-en" rows="3" maxlength="200"></textarea></label>
       </fieldset>
+      </div>
+      <!-- What the form says, drawn as a phone shows it: the app's card in
+           its font and sizes, the invite page, the push and the sheet its tap
+           opens. Text is cut where the app cuts it, measured apart. -->
+      <aside class="cp-pv" aria-labelledby="pv-head">
+        <div class="pv-top">
+          <h3 id="pv-head">Xem trước trên điện thoại</h3>
+          <div class="seg" role="group" aria-label="Ngôn ngữ của máy">
+            <button type="button" data-lang="vi" aria-pressed="true">Tiếng Việt</button>
+            <button type="button" data-lang="en" aria-pressed="false">English</button>
+          </div>
+        </div>
+        <div class="seg seg-wide" role="group" aria-label="Màn hình xem trước">
+          <button type="button" data-view="card" aria-pressed="true">Thẻ mời</button>
+          <button type="button" data-view="page" aria-pressed="false">Trang mời</button>
+          <button type="button" data-view="push" aria-pressed="false">Thông báo</button>
+          <button type="button" data-view="sheet" aria-pressed="false">Bấm vào</button>
+        </div>
+        <div class="phone" aria-hidden="true">
+          <div class="screen" id="pv-screen" data-view="card">
+            <div class="pv-bar"><span class="pv-clock">9:41</span><span class="pv-icons"><i></i><i></i><i></i><b></b></span></div>
+
+            <div class="pv-view nk-app" data-for="card">
+              <p class="nk-heading" id="pv-c-heading">Bạn bè</p>
+              <div class="nk-skel"><span></span><span></span><span></span></div>
+              <div class="nk-card">
+                <div class="nk-row">
+                  <svg class="nk-icon" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>
+                  <p class="nk-title" id="pv-c-title"></p>
+                </div>
+                <p class="nk-line" id="pv-c-line"></p>
+                <div class="nk-acts">
+                  <span class="nk-btn nk-white"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><span id="pv-c-share">Chia sẻ link mời</span></span>
+                  <span class="nk-sq"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></span>
+                </div>
+                <p class="nk-have" id="pv-c-have">Có mã mời? Nhập mã</p>
+              </div>
+            </div>
+
+            <div class="pv-view ip" data-for="page">
+              <div class="ip-hero"><span class="ip-face" id="pv-p-face">L</span><img class="ip-icon" src="logo.png" alt="" width="38" height="38"></div>
+              <p class="ip-h1" id="pv-p-title"></p>
+              <p class="ip-lead" id="pv-p-lead"></p>
+              <p class="ip-gift" id="pv-p-gift"></p>
+              <div class="ip-code"><small id="pv-p-yours">Mã mời của bạn. Chạm để sao chép.</small><span>ABC123</span></div>
+              <span class="ip-go" id="pv-p-get">Tải Nook trên App Store</span>
+            </div>
+
+            <div class="pv-view lk" data-for="push">
+              <p class="lk-date" id="pv-l-date"></p>
+              <p class="lk-time" id="pv-l-time"></p>
+              <div class="lk-note" id="pv-l-note">
+                <img src="logo.png" alt="" width="38" height="38">
+                <div class="lk-words">
+                  <div class="lk-head"><p class="lk-title" id="pv-l-title"></p><span id="pv-l-now">bây giờ</span></div>
+                  <p class="lk-body" id="pv-l-body"></p>
+                </div>
+              </div>
+              <p class="lk-none" id="pv-l-none">Không gửi thông báo: giờ gửi để trống.</p>
+            </div>
+
+            <div class="pv-view nk-dim" data-for="sheet">
+              <div class="nk-sheet">
+                <span class="nk-handle"></span>
+                <p class="nk-stitle" id="pv-s-title"></p>
+                <p class="nk-sbody" id="pv-s-body"></p>
+                <span class="nk-btn nk-blue"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg><span id="pv-s-share">Chia sẻ link mời</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <label class="pv-noname" id="pv-noname-row" hidden><input type="checkbox" id="pv-noname"> Trang không đọc được tên người mời</label>
+        <p class="muted small flush" id="pv-note"></p>
+        <ul class="pv-cut small" id="pv-cut" role="status" hidden></ul>
+        <div class="pv-measure" id="pv-measure" aria-hidden="true"></div>
+      </aside>
+      </div>
       <p class="muted small flush">Khi đã bắt đầu thì không đổi được ngày bắt đầu và số ngày Plus; thông báo đã gửi thì không sửa được. Phần thưởng cố định, nói trước, không bốc thăm.</p>
       <p class="error" id="cp-form-error" role="alert" hidden></p>
       <div class="acts start"><button type="submit" class="primary" id="cp-save">Lưu</button></div>
@@ -433,6 +512,6 @@
   </main>
 </div>
 
-<script src="admin.js?v=65984f2db3"></script>
+<script src="admin.js?v=be604ccd4f"></script>
 </body>
 </html>
