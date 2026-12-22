@@ -341,6 +341,7 @@
     renderFeedback();
     renderCampaigns(now);
     renderPhotoDays(now, today);
+    renderMomentLinks();
     renderRetention(accounts, today);
     renderAccounts();
     renderPushes();
@@ -936,6 +937,7 @@
     'locket-forget-old-notifications': 'Dọn thông báo cũ',
     'status-notes-expire': 'Dọn ghi chú 24 giờ',
     'feedback-expire': 'Dọn góp ý cũ',
+    'moment-links-expire': 'Dọn link gửi khoảnh khắc',
   };
   // What a schedule's own words leave out: both Christmas jobs unschedule
   // themselves when they are done (20261205000300).
@@ -1758,6 +1760,22 @@
     return box;
   };
   const ratioText = (n, of) => (of ? Math.round((n / of) * 100) + '% (' + fmt(n) + '/' + fmt(of) + ')' : 'chưa đến');
+
+  // Gửi khoảnh khắc over the last 30 days, test accounts left out; hidden
+  // while the server has no numbers for it.
+  function renderMomentLinks() {
+    const m = data.momentLinks;
+    $('moment-links').hidden = !m;
+    if (!m) return;
+    $('ml-made').textContent = fmt(m.made);
+    $('ml-senders').textContent = fmt(m.senders);
+    $('ml-opened').textContent = fmt(m.opened);
+    $('ml-opens').textContent = fmt(m.opens);
+    $('ml-joined').textContent = fmt(m.joined);
+    const reported = Number(m.reported || 0);
+    $('ml-reported').hidden = !reported;
+    $('ml-reported').textContent = fmt(reported) + ' link bị người xem báo cáo, đã tắt.';
+  }
 
   function renderRetention(accounts, today) {
     const body = $('cohorts'), list = $('cohorts-m'), funnel = $('funnel');
