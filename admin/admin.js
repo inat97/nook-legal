@@ -517,7 +517,7 @@
 
   const deviceNames = (p) => (p || '').split(', ').map((x) => (x === 'ios' ? 'iPhone' : x === 'android' ? 'Android' : x)).filter(Boolean).join(', ');
 
-  const REASONS = { spam: 'Spam hoặc quảng cáo', nudity: 'Ảnh nhạy cảm', violence: 'Bạo lực', harassment: 'Quấy rối', other: 'Lý do khác' };
+  const REASONS = { spam: 'Spam hoặc quảng cáo', nudity: 'Ảnh nhạy cảm', violence: 'Bạo lực', harassment: 'Quấy rối', other: 'Lý do khác', block: 'Vừa chặn' };
 
   function emptyRow(body, list, text, span) {
     const tr = document.createElement('tr');
@@ -526,14 +526,19 @@
     list.append(Object.assign(div('mcard mmeta'), { textContent: text }));
   }
 
-  const ACTIONS = { remove_post: 'Đã gỡ bài', suspend: 'Đã khoá tài khoản', unsuspend: 'Đã mở khoá', grant_plus: 'Đã tặng Plus', stop_plus: 'Đã dừng Plus' };
+  const ACTIONS = { remove_post: 'Đã gỡ bài', remove_message: 'Đã gỡ tin nhắn', suspend: 'Đã khoá tài khoản', unsuspend: 'Đã mở khoá', grant_plus: 'Đã tặng Plus', stop_plus: 'Đã dừng Plus' };
   // Blurred until asked: what these are about is not for a glance.
   const VEILED = new Set(['nudity', 'violence']);
 
-  // A group's report names the group; a photo's, its author.
-  const aboutOf = (r) => (r.is_group
-    ? 'Nhóm “' + (r.group_name || 'không rõ tên') + '”'
-    : (r.reported || 'Không rõ') + (r.post_gone ? '' : ' (một bài đăng)'));
+  // A group's report names the group; a photo's, its author; a message's,
+  // who wrote it and, in a group, which.
+  const MESSAGES = { text: 'một tin nhắn', sticker: 'một nhãn dán', image: 'một ảnh trong tin nhắn' };
+  const aboutOf = (r) => {
+    const who = r.reported || 'Không rõ';
+    const group = 'Nhóm “' + (r.group_name || 'không rõ tên') + '”';
+    if (r.message_kind) return who + ' (' + (MESSAGES[r.message_kind] || 'một tin nhắn') + (r.is_group ? ', ' + group.replace('N', 'n') : '') + ')';
+    return r.is_group ? group : who + (r.post_gone ? '' : ' (một bài đăng)');
+  };
 
   const actionWords = (a) => (ACTIONS[a.action] || a.action) + ' ' + vnStamp(a.at);
 
@@ -729,7 +734,7 @@
   function drawReport(r, c) {
     const box = $('sheet-content');
     box.replaceChildren();
-    box.classList.toggle('veiled', VEILED.has(r.reason) && !!(c.post || (c.person && c.person.recent.length)));
+    box.classList.toggle('veiled', VEILED.has(r.reason) && !!(c.post || c.message || (c.person && c.person.recent.length)));
     if (box.classList.contains('veiled')) {
       const veil = div('veil');
       const show = document.createElement('button');
@@ -741,6 +746,24 @@
       box.append(veil);
     }
     if (r.note) box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Người báo cáo ghi: “' + r.note + '”' }));
+
+    // The message itself, as it was when reported: taking it back since
+    // changes nothing here.
+    if (c.message) {
+      const m = c.message;
+      if (m.url) {
+        const media = div('media');
+        const img = document.createElement('img');
+        img.alt = 'Ảnh bị báo cáo trong tin nhắn';
+        img.src = m.url;
+        media.append(img);
+        box.append(media);
+      } else if (m.kind === 'image') {
+        box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Ảnh trong tin nhắn này không còn nữa.' }));
+      }
+      if (m.words) box.append(Object.assign(document.createElement('p'), { className: 'mkind', textContent: '“' + m.words + '”' }));
+      box.append(Object.assign(document.createElement('p'), { className: 'said', textContent: 'Gửi ' + vnStamp(m.sentAt) + '. Đây là bản sao lúc báo cáo.' }));
+    }
 
     if (c.post) {
       const media = div('media');
@@ -794,7 +817,7 @@
       }
       box.append(who);
       // Someone reported, not a photo: what they post is what can be seen.
-      if (!c.post && p.recent.length) {
+      if (!c.post && !c.message && p.recent.length) {
         const grid = div('thumbs');
         p.recent.forEach((t) => {
           const img = document.createElement('img');
@@ -811,7 +834,7 @@
       box.append(Object.assign(document.createElement('p'), {
         className: 'said',
         textContent: 'Nhóm “' + (c.group.name || 'không rõ tên') + '”' + (c.group.gone ? ', đã giải tán.' : ', ' + fmt(c.group.members) + ' người.') +
-          ' Tin nhắn trong nhóm là riêng tư nên không xem được ở đây.',
+          (c.message ? '' : ' Tin nhắn trong nhóm là riêng tư nên không xem được ở đây.'),
       }));
     }
     drawSheetActions(r, c);
@@ -832,7 +855,8 @@
       });
       box.append(b);
     };
-    if (c.post) button('Gỡ bài này', 'danger', () => removePost(r));
+    if (c.post) button('Gỡ bài này', 'danger', () => removeReported(r, POST_REMOVAL));
+    if (c.message && c.message.standing) button('Gỡ tin nhắn', 'danger', () => removeReported(r, MESSAGE_REMOVAL));
     if (c.person) {
       const p = c.person;
       button(p.suspended ? 'Mở khoá tài khoản' : 'Khoá tài khoản', p.suspended ? '' : 'danger', async () => {
@@ -846,10 +870,21 @@
     });
   }
 
-  async function removePost(r) {
-    if (!confirm('Gỡ bài này?\n\nBài bị xoá với mọi người, cả người đăng, và không lấy lại được. Không ai được báo.')) return;
+  const POST_REMOVAL = {
+    send: (id) => signedCall('/reports/remove-post', { method: 'POST', body: JSON.stringify({ id }) }),
+    ask: 'Gỡ bài này?\n\nBài bị xoá với mọi người, cả người đăng, và không lấy lại được. Không ai được báo.',
+    said: 'Đã gỡ bài. Các báo cáo về bài này được đánh dấu đã xem.',
+  };
+  const MESSAGE_REMOVAL = {
+    send: (id) => signedCall('/reports/remove-message', { method: 'POST', body: JSON.stringify({ id }) }),
+    ask: 'Gỡ tin nhắn này?\n\nTin biến mất với mọi người trong cuộc trò chuyện, như khi người gửi tự thu hồi, và không lấy lại được. Bản sao trong báo cáo vẫn còn.',
+    said: 'Đã gỡ tin nhắn. Các báo cáo về tin này được đánh dấu đã xem.',
+  };
+
+  async function removeReported(r, what) {
+    if (!confirm(what.ask)) return;
     try {
-      const res = await signedCall('/reports/remove-post', { method: 'POST', body: JSON.stringify({ id: r.id }) });
+      const res = await what.send(r.id);
       if (!res) { $('report-sheet').close(); return; }
       if (!res.ok) {
         sheetError(message(res.body));
@@ -857,7 +892,7 @@
         return;
       }
       $('report-sheet').close();
-      done('reports-done', 'Đã gỡ bài. Các báo cáo về bài này được đánh dấu đã xem.');
+      done('reports-done', what.said);
       await load();
     } catch {
       sheetError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
@@ -937,6 +972,7 @@
     'locket-forget-old-notifications': 'Dọn thông báo cũ',
     'status-notes-expire': 'Dọn ghi chú 24 giờ',
     'feedback-expire': 'Dọn góp ý cũ',
+    'reports-expire': 'Dọn báo cáo cũ',
     'moment-links-expire': 'Dọn link gửi khoảnh khắc',
   };
   // What a schedule's own words leave out: both Christmas jobs unschedule
@@ -2464,6 +2500,7 @@
     story_preview_opened: 'Mở xem trước Story', story_photo_shared: 'Chia sẻ ảnh lên Story', story_recap_shared: 'Chia sẻ tuần lên Story',
     story_year_recap_shared: 'Chia sẻ năm lên Story', story_couple_shared: 'Chia sẻ ngày yêu lên Story', story_share_failed: 'Chia sẻ Story lỗi',
     review_filter: 'Dùng bộ lọc ảnh', review_filter_plus: 'Dùng bộ lọc Plus', review_zoom: 'Phóng to ảnh trước khi gửi', review_sticker: 'Gắn nhãn dán lên ảnh',
+    chat_message_edited: 'Sửa tin nhắn trong chat', group_message_edited: 'Sửa tin nhắn trong nhóm', chat_photo_filter: 'Bộ lọc cho ảnh trong chat', chat_photo_zoom: 'Phóng to ảnh trong chat', chat_photo_sticker: 'Nhãn dán lên ảnh trong chat', chat_photo_draw: 'Vẽ lên ảnh trong chat', chat_photo_text: 'Viết chữ lên ảnh trong chat', chat_photo_crop: 'Cắt, xoay ảnh trong chat',
     caption_written: 'Viết chú thích', caption_font: 'Đổi phông chú thích', caption_font_plus: 'Dùng phông Plus', caption_ink: 'Đổi màu chữ chú thích',
     caption_size: 'Đổi cỡ chữ chú thích', caption_moved: 'Kéo chú thích lên xuống', sent_to_some: 'Gửi ảnh cho vài người',
     chat_sticker_sent: 'Gửi nhãn dán trong chat', chat_searched: 'Tìm trong chat', chat_theme_changed: 'Đổi chủ đề chat', chat_nickname_set: 'Đặt biệt danh trong chat',
